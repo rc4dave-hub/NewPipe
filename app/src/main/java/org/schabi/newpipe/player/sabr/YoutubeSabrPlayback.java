@@ -1,0 +1,80 @@
+package org.schabi.newpipe.player.sabr;
+
+import android.content.Context;
+import android.util.Log;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.google.android.exoplayer2.MediaItem;
+import com.google.android.exoplayer2.source.MediaSource;
+
+import org.schabi.newpipe.extractor.ServiceList;
+import org.schabi.newpipe.extractor.stream.AudioStream;
+import org.schabi.newpipe.extractor.stream.StreamInfo;
+import org.schabi.newpipe.extractor.stream.StreamType;
+import org.schabi.newpipe.extractor.stream.VideoStream;
+import org.schabi.newpipe.extractor.services.youtube.sabr.YoutubeSabrInfo;
+import org.schabi.newpipe.player.datasource.SabrDashMediaSource;
+import org.schabi.newpipe.player.datasource.SabrSessionHelper;
+import org.schabi.newpipe.player.datasource.SabrSourceSpec;
+import org.schabi.newpipe.player.helper.PlayerDataSource;
+import org.schabi.newpipe.player.mediaitem.MediaItemTag;
+
+import java.util.List;
+
+/**
+ * Builds a SABR ExoPlayer source for YouTube VOD/post-live playback.
+ *
+ * <p>Returns {@code null} when SABR cannot be prepared so callers can fall back to the existing
+ * VISIONOS progressive/DASH path.</p>
+ */
+public final class YoutubeSabrPlayback {
+    private static final String TAG = "YoutubeSabrPlayback";
+
+    private YoutubeSabrPlayback() {
+    }
+
+    public static boolean isSabrCandidate(@NonNull final StreamInfo info) {
+        if (info.getServiceId() != ServiceList.YouTube.getServiceId()) {
+            return false;
+        }
+        final StreamType streamType = info.getStreamType();
+        return streamType == StreamType.VIDEO_STREAM
+                || streamType == StreamType.AUDIO_STREAM
+                || streamType == StreamType.POST_LIVE_STREAM;
+    }
+
+    @Nullable
+    public static MediaSource tryCreate(
+            @NonNull final Context context,
+            @NonNull final PlayerDataSource dataSource,
+            @NonNull final StreamInfo info,
+            @Nullable final VideoStream preferredVideo,
+            @Nullable final List<AudioStream> audioStreams,
+            @Nullable final MediaItemTag tag) {
+        if (!isSabrCandidate(info)) {
+            return null;
+        }
+        try {
+            final YoutubeSabrInfo sabrInfo = YoutubeSabrInfoFetcher.fetch(info.getId());
+            final int preferredVideoItag = preferredVideo != null
+                    && preferredVideo.getItagItem() != null
+                    ? preferredVideo.getItagItem().id : 0;
+            final List<AudioStream> streams = audioStreams == null
+                    ? info.getAudioStreams() : audioStreams;
+            final SabrSourceSpec spec = SabrSessionHelper.createSourceSpec(
+                    info.getId(), preferredVideoItag, streams, sabrInfo);
+            final MediaItem mediaItem = new MediaItem.Builder()
+                    .setTag(tag)
+                    .setUri("sabr://" + info.getId())
+                    .setMediaId(info.getId())
+                    .build();
+            return new SabrDashMediaSource(context, mediaItem, spec, dataSource, 0);
+        } catch (final Exception e) {
+            Log.w(TAG, "SABR playback unavailable for " + info.getId()
+                    + ", falling back to direct streams", e);
+            return null;
+        }
+    }
+}

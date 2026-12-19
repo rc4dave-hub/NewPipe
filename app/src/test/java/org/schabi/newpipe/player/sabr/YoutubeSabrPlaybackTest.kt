@@ -1,0 +1,62 @@
+package org.schabi.newpipe.player.sabr
+
+import java.io.ByteArrayInputStream
+import java.util.Base64
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.schabi.newpipe.extractor.downloader.StreamingResponse
+import org.schabi.newpipe.extractor.services.youtube.sabr.protocol.UmpReader
+
+class YoutubeSabrPlaybackTest {
+    @Test
+    fun extractNParameterReadsQueryAndPathForms() {
+        assertEquals(
+            "abc123",
+            YoutubeSabrInfoFetcher.extractNParameter(
+                "https://example.googlevideo.com/videoplayback?n=abc123&itag=140"
+            )
+        )
+        assertEquals(
+            "pathN",
+            YoutubeSabrInfoFetcher.extractNParameter(
+                "https://example.googlevideo.com/videoplayback/n/pathN/itag/140"
+            )
+        )
+        assertNull(YoutubeSabrInfoFetcher.extractNParameter("https://example.googlevideo.com/x"))
+    }
+
+    @Test
+    fun decodePlayerTokenAcceptsUrlSafeAndStandardBase64() {
+        val raw = byteArrayOf(1, 2, 3, 4, 5)
+        val urlSafe = Base64.getUrlEncoder().withoutPadding().encodeToString(raw)
+        val standard = Base64.getEncoder().encodeToString(raw)
+        assertArrayEquals(raw, YoutubeSabrPoTokens.decodePlayerToken(urlSafe))
+        assertArrayEquals(raw, YoutubeSabrPoTokens.decodePlayerToken(standard))
+    }
+
+    @Test
+    fun umpReaderParsesSinglePartEnvelope() {
+        // type=20, size=3, payload=1,2,3 using UMP compact integers < 128
+        val envelope = byteArrayOf(20, 3, 1, 2, 3)
+        val parts = mutableListOf<Pair<Int, ByteArray>>()
+        UmpReader.readStreaming(ByteArrayInputStream(envelope)) { type, payload ->
+            parts.add(type to payload)
+        }
+        assertEquals(1, parts.size)
+        assertEquals(20, parts[0].first)
+        assertArrayEquals(byteArrayOf(1, 2, 3), parts[0].second)
+    }
+
+    @Test
+    fun streamingResponseLooksUpHeadersCaseInsensitively() {
+        val response = StreamingResponse(
+            200,
+            mapOf("Content-Type" to listOf("application/vnd.yt-ump")),
+            ByteArrayInputStream(byteArrayOf())
+        )
+        assertEquals("application/vnd.yt-ump", response.getHeader("content-type"))
+        assertEquals(200, response.responseCode())
+    }
+}

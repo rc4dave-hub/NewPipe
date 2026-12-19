@@ -123,4 +123,17 @@ object PoTokenProviderImpl : PoTokenProvider {
 
         return PoTokenResult(visitorData, playerPot, streamingPot)
     }
+
+    /**
+     * Drops the current BotGuard session so the next SABR/player request mints from a fresh
+     * integrity token. Used when YouTube rejects a previously accepted PO token.
+     */
+    fun invalidate() {
+        synchronized(WebPoTokenGenLock) {
+            webPoTokenGenerator?.let { Handler(Looper.getMainLooper()).post { it.close() } }
+            webPoTokenGenerator = null
+            webPoTokenVisitorData = null
+            webPoTokenStreamingPot = null
+        }
+    }
 }

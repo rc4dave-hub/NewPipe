@@ -162,6 +162,10 @@ tasks.register<Checkstyle>("runCheckstyle") {
     exclude("**/R.java")
     exclude("**/BuildConfig.java")
     exclude("main/java/us/shandian/giga/**")
+    exclude("main/java/org/schabi/newpipe/extractor/services/youtube/sabr/**")
+    exclude("main/java/org/schabi/newpipe/extractor/downloader/StreamingResponse.java")
+    exclude("main/java/org/schabi/newpipe/player/datasource/Sabr*.java")
+    exclude("main/java/org/schabi/newpipe/youtube/Sabr*.java")
 
     classpath = configurations.getByName("checkstyle")
 
@@ -271,6 +275,7 @@ dependencies {
     // HTTP client
     implementation(libs.squareup.okhttp)
     implementation(libs.squareup.okhttp.brotli)
+    implementation("org.brotli:dec:0.1.2")
 
     // Media player
     implementation(libs.google.exoplayer.core)

@@ -6,8 +6,8 @@ import org.schabi.newpipe.extractor.services.youtube.sabr.generated.SabrFormatIn
 import org.schabi.newpipe.extractor.services.youtube.sabr.generated.SabrMediaHeader;
 import org.schabi.newpipe.extractor.services.youtube.sabr.protocol.UmpReader.UmpPart;
 
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import java.util.List;
 
 public final class SabrResponseDecoder {
@@ -56,8 +56,8 @@ public final class SabrResponseDecoder {
     private SabrResponseDecoder() {
     }
 
-    @Nonnull
-    public static YoutubeSabrResponse decode(@Nonnull final byte[] data)
+    @NonNull
+    public static YoutubeSabrResponse decode(@NonNull final byte[] data)
             throws SabrProtocolException {
         return decodeParts(UmpReader.readAll(data));
     }
@@ -67,8 +67,8 @@ public final class SabrResponseDecoder {
      * small control parts (everything except the big MEDIA payloads) and decodes them here, while
      * the MEDIA segments are assembled separately so the whole body is never held at once.
      */
-    @Nonnull
-    public static YoutubeSabrResponse decodeParts(@Nonnull final List<UmpPart> parts)
+    @NonNull
+    public static YoutubeSabrResponse decodeParts(@NonNull final List<UmpPart> parts)
             throws SabrProtocolException {
         final YoutubeSabrResponse decoded = new YoutubeSabrResponse();
         for (final UmpPart part : parts) {
@@ -236,8 +236,8 @@ public final class SabrResponseDecoder {
         return decoded;
     }
 
-    private static void decodeNextRequestPolicy(@Nonnull final byte[] data,
-                                                @Nonnull final YoutubeSabrResponse decoded)
+    private static void decodeNextRequestPolicy(@NonNull final byte[] data,
+                                                @NonNull final YoutubeSabrResponse decoded)
             throws SabrProtocolException {
         decoded.setNextRequestPolicy(data);
         for (final SabrProto.Field field : SabrProto.readFields(data)) {
@@ -247,8 +247,8 @@ public final class SabrResponseDecoder {
         }
     }
 
-    private static void decodeStreamProtectionStatus(@Nonnull final byte[] data,
-                                                       @Nonnull final YoutubeSabrResponse decoded)
+    private static void decodeStreamProtectionStatus(@NonNull final byte[] data,
+                                                       @NonNull final YoutubeSabrResponse decoded)
             throws SabrProtocolException {
         for (final SabrProto.Field field : SabrProto.readFields(data)) {
             if (field.getNumber() == 1 && field.getWireType() == SabrProto.WIRE_VARINT) {
@@ -261,7 +261,7 @@ public final class SabrResponseDecoder {
     }
 
     @Nullable
-    private static String readString(@Nonnull final byte[] data, final int number)
+    private static String readString(@NonNull final byte[] data, final int number)
             throws SabrProtocolException {
         String value = null;
         for (final SabrProto.Field field : SabrProto.readFields(data)) {
@@ -279,7 +279,7 @@ public final class SabrResponseDecoder {
      * YouTube can hand out a fresh streaming URL and ustreamer config for the same session.
      */
     @Nullable
-    private static String decodeReloadToken(@Nonnull final byte[] data)
+    private static String decodeReloadToken(@NonNull final byte[] data)
             throws SabrProtocolException {
         for (final SabrProto.Field field : SabrProto.readFields(data)) {
             if (field.getNumber() == 1
@@ -295,8 +295,8 @@ public final class SabrResponseDecoder {
         return null;
     }
 
-    @Nonnull
-    private static String decodeError(@Nonnull final byte[] data) throws SabrProtocolException {
+    @NonNull
+    private static String decodeError(@NonNull final byte[] data) throws SabrProtocolException {
         String type = null;
         int code = 0;
         for (final SabrProto.Field field : SabrProto.readFields(data)) {
@@ -311,8 +311,8 @@ public final class SabrResponseDecoder {
         return "type=" + (type == null ? "null" : type) + ", code=" + code;
     }
 
-    @Nonnull
-    private static String describeGenericMessage(@Nonnull final byte[] data) {
+    @NonNull
+    private static String describeGenericMessage(@NonNull final byte[] data) {
         try {
             return SabrProto.summarizeFields(data);
         } catch (final Exception e) {

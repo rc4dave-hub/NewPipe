@@ -1,7 +1,7 @@
 package org.schabi.newpipe.extractor.services.youtube.sabr;
 
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -10,16 +10,16 @@ import java.util.Objects;
 
 /** Immutable description of one SABR transaction. */
 public final class YoutubeSabrRequest {
-    @Nonnull
+    @NonNull
     private final List<Track> tracks;
-    @Nonnull
+    @NonNull
     private final PlaybackState playbackState;
     private final boolean selectedTracks;
     /** Per-track buffer byte budget; zero leaves the server read-ahead policy unchanged. */
     private final long bufferByteBudget;
 
-    private YoutubeSabrRequest(@Nonnull final Collection<Track> tracks,
-                               @Nonnull final PlaybackState playbackState,
+    private YoutubeSabrRequest(@NonNull final Collection<Track> tracks,
+                               @NonNull final PlaybackState playbackState,
                                final boolean selectedTracks,
                                final long bufferByteBudget) {
         if (bufferByteBudget < 0) {
@@ -68,18 +68,18 @@ public final class YoutubeSabrRequest {
      * Prepares format timelines around a playback position without declaring selected tracks.
      * Media returned alongside initialization segments may be retained by the caller.
      */
-    @Nonnull
+    @NonNull
     public static YoutubeSabrRequest preparation(
             final long playerTimeMs,
-            @Nonnull final Collection<YoutubeSabrInfo.Format> preferredFormats) {
+            @NonNull final Collection<YoutubeSabrInfo.Format> preferredFormats) {
         return preparation(playerTimeMs, preferredFormats, 0L);
     }
 
     /** Same as {@link #preparation(long, Collection)} with a per-track buffer byte budget hint. */
-    @Nonnull
+    @NonNull
     public static YoutubeSabrRequest preparation(
             final long playerTimeMs,
-            @Nonnull final Collection<YoutubeSabrInfo.Format> preferredFormats,
+            @NonNull final Collection<YoutubeSabrInfo.Format> preferredFormats,
             final long bufferByteBudget) {
         if (playerTimeMs < 0) {
             throw new IllegalArgumentException("SABR player time must not be negative");
@@ -94,11 +94,11 @@ public final class YoutubeSabrRequest {
     }
 
     /** Requests media for the active tracks in their preferred response order. */
-    @Nonnull
+    @NonNull
     public static YoutubeSabrRequest playback(
             final long playerTimeMs,
             final float playbackRate,
-            @Nonnull final Collection<Track> tracks) {
+            @NonNull final Collection<Track> tracks) {
         return playback(playerTimeMs, playbackRate, tracks, 0L);
     }
 
@@ -106,11 +106,11 @@ public final class YoutubeSabrRequest {
      * Requests media with a per-track buffer byte budget hint. A positive budget constrains
      * server-selected read-ahead, not the exact response size or segment count. Zero omits it.
      */
-    @Nonnull
+    @NonNull
     public static YoutubeSabrRequest playback(
             final long playerTimeMs,
             final float playbackRate,
-            @Nonnull final Collection<Track> tracks,
+            @NonNull final Collection<Track> tracks,
             final long bufferByteBudget) {
         if (playerTimeMs < 0) {
             throw new IllegalArgumentException("SABR player time must not be negative");
@@ -126,12 +126,12 @@ public final class YoutubeSabrRequest {
         return bufferByteBudget;
     }
 
-    @Nonnull
+    @NonNull
     List<Track> getTracks() {
         return tracks;
     }
 
-    @Nonnull
+    @NonNull
     PlaybackState getPlaybackState() {
         return playbackState;
     }
@@ -157,13 +157,13 @@ public final class YoutubeSabrRequest {
     }
 
     public static final class Track {
-        @Nonnull
+        @NonNull
         private final YoutubeSabrInfo.Format format;
         @Nullable
         private final YoutubeSabrFormatTimeline timeline;
         private final int bufferedThrough;
 
-        private Track(@Nonnull final YoutubeSabrInfo.Format format,
+        private Track(@NonNull final YoutubeSabrInfo.Format format,
                       @Nullable final YoutubeSabrFormatTimeline timeline,
                       final int bufferedThrough) {
             if (bufferedThrough < -1) {
@@ -175,14 +175,14 @@ public final class YoutubeSabrRequest {
             this.bufferedThrough = bufferedThrough;
         }
 
-        @Nonnull
-        public static Track of(@Nonnull final YoutubeSabrInfo.Format format,
+        @NonNull
+        public static Track of(@NonNull final YoutubeSabrInfo.Format format,
                                @Nullable final YoutubeSabrFormatTimeline timeline,
                                final int bufferedThrough) {
             return new Track(format, timeline, bufferedThrough);
         }
 
-        @Nonnull
+        @NonNull
         YoutubeSabrInfo.Format getFormat() {
             return format;
         }

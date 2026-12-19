@@ -1,7 +1,7 @@
 package org.schabi.newpipe.extractor.services.youtube.sabr.exception;
 
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 /**
  * Indicates that the server asked the client to reload the player response (UMP part
@@ -17,7 +17,7 @@ public final class SabrReloadException extends SabrProtocolException {
     @Nullable
     private final String token;
 
-    public SabrReloadException(@Nonnull final String message, @Nullable final String token) {
+    public SabrReloadException(@NonNull final String message, @Nullable final String token) {
         super(message);
         this.token = token;
     }

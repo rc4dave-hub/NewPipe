@@ -1,6 +1,6 @@
 package org.schabi.newpipe.extractor.services.youtube.sabr;
 
-import javax.annotation.Nonnull;
+import androidx.annotation.NonNull;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -30,7 +30,7 @@ final class YoutubeSabrSessionDiagnostics {
     private long traceUmpOverheadBytes;
     private final Deque<String> traceResponses = new ArrayDeque<>();
 
-    synchronized void addEvent(@Nonnull final String event) {
+    synchronized void addEvent(@NonNull final String event) {
         final String bounded = event.length() > MAX_DIAGNOSTIC_CHARS
                 ? event.substring(0, MAX_DIAGNOSTIC_CHARS) : event;
         while (!diagnosticEvents.isEmpty()
@@ -41,12 +41,12 @@ final class YoutubeSabrSessionDiagnostics {
         diagnosticChars += bounded.length();
     }
 
-    @Nonnull
+    @NonNull
     synchronized String getTrace() {
         return String.join(" | ", diagnosticEvents);
     }
 
-    void recordResponse(@Nonnull final YoutubeSabrResponse result, final int requestNumber) {
+    void recordResponse(@NonNull final YoutubeSabrResponse result, final int requestNumber) {
         totalResponseBytes += result.getResponseBytes();
         maxResponseBytes = Math.max(maxResponseBytes, result.getResponseBytes());
         maxUmpPartBytes = Math.max(maxUmpPartBytes, result.getMaxPartBytes());
@@ -87,7 +87,7 @@ final class YoutubeSabrSessionDiagnostics {
     int getMaxSegmentsPerResponse() { return maxSegmentsPerResponse; }
     int getMaxStreamProtectionStatus() { return maxStreamProtectionStatus.get(); }
 
-    @Nonnull
+    @NonNull
     String getMemorySummary(final int requestNumber) {
         return "requestNumber=" + requestNumber
                 + ", totalResponseBytes=" + totalResponseBytes
@@ -98,7 +98,7 @@ final class YoutubeSabrSessionDiagnostics {
                 + ", maxSegmentsPerResponse=" + maxSegmentsPerResponse;
     }
 
-    @Nonnull
+    @NonNull
     YoutubeSabrSession.TraceSnapshot snapshot(final int requestNumber) {
         synchronized (traceLock) {
             return new YoutubeSabrSession.TraceSnapshot(traceResponseBytes, traceMediaPayloadBytes,
@@ -108,8 +108,8 @@ final class YoutubeSabrSessionDiagnostics {
         }
     }
 
-    private static void addBoundedTraceEvent(@Nonnull final Deque<String> events,
-                                             @Nonnull final String value) {
+    private static void addBoundedTraceEvent(@NonNull final Deque<String> events,
+                                             @NonNull final String value) {
         if (events.size() >= MAX_TRACE_EVENTS) {
             events.removeFirst();
         }

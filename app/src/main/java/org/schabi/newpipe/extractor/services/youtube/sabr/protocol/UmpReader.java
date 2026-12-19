@@ -2,7 +2,7 @@ package org.schabi.newpipe.extractor.services.youtube.sabr.protocol;
 
 import org.schabi.newpipe.extractor.services.youtube.sabr.exception.SabrProtocolException;
 
-import javax.annotation.Nonnull;
+import androidx.annotation.NonNull;
 import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
@@ -20,19 +20,19 @@ public final class UmpReader {
     /** Receives one UMP part at a time (used by {@link #readStreaming}). */
     @FunctionalInterface
     public interface PartConsumer {
-        void accept(int type, @Nonnull byte[] payload) throws SabrProtocolException;
+        void accept(int type, @NonNull byte[] payload) throws SabrProtocolException;
     }
 
     /** Receives one UMP part and returns false when the caller has enough data. */
     @FunctionalInterface
     public interface StoppablePartConsumer {
-        boolean accept(int type, @Nonnull byte[] payload) throws SabrProtocolException;
+        boolean accept(int type, @NonNull byte[] payload) throws SabrProtocolException;
     }
 
     /** Receives one UMP part payload as a bounded stream. The consumer may stop at part boundary. */
     @FunctionalInterface
     public interface StoppablePayloadConsumer {
-        boolean accept(int type, int size, @Nonnull InputStream payload)
+        boolean accept(int type, int size, @NonNull InputStream payload)
                 throws SabrProtocolException, IOException;
     }
 
@@ -42,8 +42,8 @@ public final class UmpReader {
      * transient is a single part's payload instead of the entire body (50-150MB at 4K). The stream
      * is consumed but NOT closed (caller owns it).
      */
-    public static void readStreaming(@Nonnull final InputStream in,
-                                     @Nonnull final PartConsumer consumer)
+    public static void readStreaming(@NonNull final InputStream in,
+                                     @NonNull final PartConsumer consumer)
             throws SabrProtocolException, IOException {
         readStreamingUntil(in, (type, payload) -> {
             consumer.accept(type, payload);
@@ -55,8 +55,8 @@ public final class UmpReader {
      * Like {@link #readStreaming(InputStream, PartConsumer)}, but stops at a part boundary when
      * {@code consumer} returns false. The caller owns and closes the stream.
      */
-    public static void readStreamingUntil(@Nonnull final InputStream in,
-                                          @Nonnull final StoppablePartConsumer consumer)
+    public static void readStreamingUntil(@NonNull final InputStream in,
+                                          @NonNull final StoppablePartConsumer consumer)
             throws SabrProtocolException, IOException {
         readPayloadsUntil(in, (type, size, payload) -> consumer.accept(type,
                 readExactly(payload, size)));
@@ -66,8 +66,8 @@ public final class UmpReader {
      * Stream the UMP envelope while exposing each payload as a bounded stream. This lets callers
      * consume large MEDIA parts without allocating one byte[] for the whole part.
      */
-    public static void readPayloadsUntil(@Nonnull final InputStream in,
-                                         @Nonnull final StoppablePayloadConsumer consumer)
+    public static void readPayloadsUntil(@NonNull final InputStream in,
+                                         @NonNull final StoppablePayloadConsumer consumer)
             throws SabrProtocolException, IOException {
         while (true) {
             throwIfInterrupted();
@@ -90,7 +90,7 @@ public final class UmpReader {
     }
 
     // UMP compact int, given the already-read first byte. Mirrors Cursor.readUmpInt.
-    private static int readUmpInt(@Nonnull final InputStream in, final int first)
+    private static int readUmpInt(@NonNull final InputStream in, final int first)
             throws SabrProtocolException, IOException {
         if (first < 0) {
             throw new EOFException("Unexpected EOF in UMP integer");
@@ -112,7 +112,7 @@ public final class UmpReader {
                 + 256 * (readByteOrThrow(in) + 256 * readByteOrThrow(in)));
     }
 
-    private static int readByteOrThrow(@Nonnull final InputStream in)
+    private static int readByteOrThrow(@NonNull final InputStream in)
             throws SabrProtocolException, IOException {
         throwIfInterrupted();
         final int b = in.read();
@@ -122,8 +122,8 @@ public final class UmpReader {
         return b;
     }
 
-    @Nonnull
-    private static byte[] readExactly(@Nonnull final InputStream in, final int length)
+    @NonNull
+    private static byte[] readExactly(@NonNull final InputStream in, final int length)
             throws SabrProtocolException, IOException {
         if (length < 0) {
             throw new SabrProtocolException("Invalid UMP part length");
@@ -149,11 +149,11 @@ public final class UmpReader {
     }
 
     private static final class BoundedInputStream extends InputStream {
-        @Nonnull
+        @NonNull
         private final InputStream source;
         private int remaining;
 
-        private BoundedInputStream(@Nonnull final InputStream source, final int size) {
+        private BoundedInputStream(@NonNull final InputStream source, final int size) {
             this.source = source;
             this.remaining = size;
         }
@@ -173,7 +173,7 @@ public final class UmpReader {
         }
 
         @Override
-        public int read(@Nonnull final byte[] buffer, final int offset, final int length)
+        public int read(@NonNull final byte[] buffer, final int offset, final int length)
                 throws IOException {
             throwIfInterrupted();
             if (remaining <= 0) {
@@ -195,8 +195,8 @@ public final class UmpReader {
         }
     }
 
-    @Nonnull
-    public static List<UmpPart> readAll(@Nonnull final byte[] data) throws SabrProtocolException {
+    @NonNull
+    public static List<UmpPart> readAll(@NonNull final byte[] data) throws SabrProtocolException {
         final Cursor cursor = new Cursor(data);
         final List<UmpPart> parts = new ArrayList<>();
         while (!cursor.isDone()) {
@@ -213,9 +213,9 @@ public final class UmpReader {
     public static final class UmpPart {
         private final int type;
         private final int size;
-        @Nonnull private final byte[] data;
+        @NonNull private final byte[] data;
 
-        public UmpPart(final int type, final int size, @Nonnull final byte[] data) {
+        public UmpPart(final int type, final int size, @NonNull final byte[] data) {
             this.type = type;
             this.size = size;
             this.data = data;
@@ -223,15 +223,15 @@ public final class UmpReader {
 
         public int getType() { return type; }
         public int getSize() { return size; }
-        @Nonnull public byte[] getData() { return data.clone(); }
-        @Nonnull public byte[] getRawData() { return data; }
+        @NonNull public byte[] getData() { return data.clone(); }
+        @NonNull public byte[] getRawData() { return data; }
     }
 
     private static final class Cursor {
         private final byte[] data;
         private int offset;
 
-        private Cursor(@Nonnull final byte[] data) {
+        private Cursor(@NonNull final byte[] data) {
             this.data = data;
         }
 
@@ -260,7 +260,7 @@ public final class UmpReader {
                     + 256 * (readUnsignedByte() + 256 * readUnsignedByte()));
         }
 
-        @Nonnull
+        @NonNull
         byte[] readBytes(final int length) throws SabrProtocolException {
             if (length < 0 || offset + length > data.length) {
                 throw new SabrProtocolException("Unexpected EOF while reading UMP part data");

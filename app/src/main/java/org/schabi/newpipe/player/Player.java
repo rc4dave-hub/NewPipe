@@ -113,6 +113,7 @@ import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.player.resolver.AudioPlaybackResolver;
 import org.schabi.newpipe.player.resolver.VideoPlaybackResolver;
 import org.schabi.newpipe.player.resolver.VideoPlaybackResolver.SourceType;
+import org.schabi.newpipe.player.sabr.YoutubeSabrFailures;
 import org.schabi.newpipe.player.ui.BackgroundPlayerUi;
 import org.schabi.newpipe.player.ui.MainPlayerUi;
 import org.schabi.newpipe.player.ui.PlayerUi;
@@ -1613,10 +1614,18 @@ public final class Player implements PlaybackListener, Listener {
                     "Player error[type=" + error.getErrorCodeName()
                             + "] occurred, currentMetadata is null");
         } else {
-            errorInfo = new ErrorInfo(error, UserAction.PLAY_STREAM,
-                    "Player error[type=" + error.getErrorCodeName()
-                            + "] occurred while playing " + currentMetadata.getStreamUrl(),
-                    currentMetadata.getServiceId(), currentMetadata.getStreamUrl());
+            final String streamUrl = currentMetadata.getStreamUrl();
+            final String videoId = currentMetadata.getMaybeStreamInfo()
+                    .map(info -> info.getId())
+                    .orElse(YoutubeSabrFailures.videoIdFromWatchUrl(streamUrl));
+            YoutubeSabrFailures.attachLastFailure(error, videoId);
+            final Exception sabrFailure = YoutubeSabrFailures.lastFailure(videoId);
+            final String request = "Player error[type=" + error.getErrorCodeName()
+                    + "] occurred while playing " + streamUrl
+                    + (sabrFailure == null ? ""
+                    : "; SABR setup failed: " + sabrFailure.getMessage());
+            errorInfo = new ErrorInfo(error, UserAction.PLAY_STREAM, request,
+                    currentMetadata.getServiceId(), streamUrl);
         }
         ErrorUtil.createNotification(context, errorInfo);
     }

@@ -1,7 +1,7 @@
 package org.schabi.newpipe.extractor.downloader;
 
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import java.io.Closeable;
 import java.io.IOException;
 import java.io.InputStream;
@@ -16,14 +16,14 @@ import java.util.Map;
  */
 public class StreamingResponse implements Closeable {
     private final int responseCode;
-    @Nonnull
+    @NonNull
     private final Map<String, List<String>> responseHeaders;
-    @Nonnull
+    @NonNull
     private final InputStream body;
 
     public StreamingResponse(final int responseCode,
                              @Nullable final Map<String, List<String>> responseHeaders,
-                             @Nonnull final InputStream body) {
+                             @NonNull final InputStream body) {
         this.responseCode = responseCode;
         this.responseHeaders = responseHeaders == null ? Collections.emptyMap() : responseHeaders;
         this.body = body;
@@ -33,7 +33,7 @@ public class StreamingResponse implements Closeable {
         return responseCode;
     }
 
-    @Nonnull
+    @NonNull
     public InputStream body() {
         return body;
     }

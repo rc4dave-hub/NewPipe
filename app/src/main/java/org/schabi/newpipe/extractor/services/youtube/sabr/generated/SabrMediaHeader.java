@@ -3,8 +3,8 @@ package org.schabi.newpipe.extractor.services.youtube.sabr.generated;
 import org.schabi.newpipe.extractor.services.youtube.sabr.exception.SabrProtocolException;
 import org.schabi.newpipe.extractor.services.youtube.sabr.protocol.SabrProto;
 
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 public final class SabrMediaHeader {
     private final int headerId;
@@ -63,7 +63,7 @@ public final class SabrMediaHeader {
         this.sequenceLastModified = sequenceLastModified;
     }
 
-    @Nonnull
+    @NonNull
     public static SabrMediaHeader normalized(final int headerId,
                                              @Nullable final String videoId,
                                              final int itag, final long lastModified,
@@ -82,8 +82,8 @@ public final class SabrMediaHeader {
                 sequenceLastModified);
     }
 
-    @Nonnull
-    public static SabrMediaHeader decode(@Nonnull final byte[] data) throws SabrProtocolException {
+    @NonNull
+    public static SabrMediaHeader decode(@NonNull final byte[] data) throws SabrProtocolException {
         int headerId = -1;
         String videoId = null;
         int itag = -1;
@@ -184,8 +184,8 @@ public final class SabrMediaHeader {
                 sequenceLastModified);
     }
 
-    @Nonnull
-    private static FormatId decodeFormatId(@Nonnull final byte[] data) throws SabrProtocolException {
+    @NonNull
+    private static FormatId decodeFormatId(@NonNull final byte[] data) throws SabrProtocolException {
         int itag = -1;
         long lastModified = -1;
         String xtags = null;
@@ -202,8 +202,8 @@ public final class SabrMediaHeader {
         return new FormatId(itag, lastModified, xtags);
     }
 
-    @Nonnull
-    private static TimeRange decodeTimeRange(@Nonnull final byte[] data)
+    @NonNull
+    private static TimeRange decodeTimeRange(@NonNull final byte[] data)
             throws SabrProtocolException {
         long startTicks = -1;
         long durationTicks = -1;
@@ -290,7 +290,7 @@ public final class SabrMediaHeader {
         return sequenceLastModified;
     }
 
-    @Nonnull
+    @NonNull
     public String summarize() {
         return "id=" + headerId
                 + ", itag=" + itag

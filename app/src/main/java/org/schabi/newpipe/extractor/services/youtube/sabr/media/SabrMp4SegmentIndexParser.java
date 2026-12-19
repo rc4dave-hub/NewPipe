@@ -4,7 +4,7 @@ import org.schabi.newpipe.extractor.services.youtube.sabr.YoutubeSabrInfo;
 import org.schabi.newpipe.extractor.services.youtube.sabr.exception.SabrProtocolException;
 import org.schabi.newpipe.extractor.services.youtube.sabr.generated.SabrFormatInitializationMetadata;
 
-import javax.annotation.Nonnull;
+import androidx.annotation.NonNull;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,24 +15,24 @@ public final class SabrMp4SegmentIndexParser {
     private SabrMp4SegmentIndexParser() {
     }
 
-    @Nonnull
-    public static SabrSegmentIndex parse(@Nonnull final byte[] initData,
-                                  @Nonnull final SabrFormatInitializationMetadata metadata)
+    @NonNull
+    public static SabrSegmentIndex parse(@NonNull final byte[] initData,
+                                  @NonNull final SabrFormatInitializationMetadata metadata)
             throws SabrProtocolException {
         return parse(initData,
                 checkedRangeOffset(metadata.getIndexRangeStart(), initData.length),
                 checkedRangeOffset(metadata.getIndexRangeEnd(), initData.length));
     }
 
-    @Nonnull
-    public static SabrSegmentIndex parse(@Nonnull final byte[] initData,
-                                  @Nonnull final YoutubeSabrInfo.Format format)
+    @NonNull
+    public static SabrSegmentIndex parse(@NonNull final byte[] initData,
+                                  @NonNull final YoutubeSabrInfo.Format format)
             throws SabrProtocolException {
         return parse(initData, 0, initData.length - 1);
     }
 
-    @Nonnull
-    private static SabrSegmentIndex parse(@Nonnull final byte[] initData,
+    @NonNull
+    private static SabrSegmentIndex parse(@NonNull final byte[] initData,
                                           final int indexStart,
                                           final int indexEnd)
             throws SabrProtocolException {
@@ -43,15 +43,15 @@ public final class SabrMp4SegmentIndexParser {
         return parseSidx(initData, sidxOffset, indexEnd + 1);
     }
 
-    @Nonnull
-    static SabrSegmentIndex parse(@Nonnull final byte[] initData)
+    @NonNull
+    static SabrSegmentIndex parse(@NonNull final byte[] initData)
             throws SabrProtocolException {
         final int sidxOffset = findSidxBox(initData, 0, initData.length);
         return parseSidx(initData, sidxOffset, initData.length);
     }
 
-    @Nonnull
-    private static SabrSegmentIndex parseSidx(@Nonnull final byte[] initData,
+    @NonNull
+    private static SabrSegmentIndex parseSidx(@NonNull final byte[] initData,
                                               final int sidxOffset,
                                               final int rangeEnd)
             throws SabrProtocolException {
@@ -104,7 +104,7 @@ public final class SabrMp4SegmentIndexParser {
         return new SabrSegmentIndex(entries);
     }
 
-    private static int findSidxBox(@Nonnull final byte[] data,
+    private static int findSidxBox(@NonNull final byte[] data,
                                    final int start,
                                    final int end) throws SabrProtocolException {
         for (int offset = start; offset + 8 <= end; offset++) {
@@ -132,13 +132,13 @@ public final class SabrMp4SegmentIndexParser {
         return offset + (int) boxSize;
     }
 
-    private static int readUint16(@Nonnull final byte[] data,
+    private static int readUint16(@NonNull final byte[] data,
                                   final int offset) throws SabrProtocolException {
         checkAvailable(data, offset, 2);
         return ((data[offset] & 0xff) << 8) | (data[offset + 1] & 0xff);
     }
 
-    private static long readUint32(@Nonnull final byte[] data,
+    private static long readUint32(@NonNull final byte[] data,
                                    final int offset) throws SabrProtocolException {
         checkAvailable(data, offset, 4);
         return ((long) (data[offset] & 0xff) << 24)
@@ -147,14 +147,14 @@ public final class SabrMp4SegmentIndexParser {
                 | (long) (data[offset + 3] & 0xff);
     }
 
-    private static long readUint64(@Nonnull final byte[] data,
+    private static long readUint64(@NonNull final byte[] data,
                                    final int offset) throws SabrProtocolException {
         final long high = readUint32(data, offset);
         final long low = readUint32(data, offset + 4);
         return (high << 32) | low;
     }
 
-    private static void checkAvailable(@Nonnull final byte[] data,
+    private static void checkAvailable(@NonNull final byte[] data,
                                        final int offset,
                                        final int length) throws SabrProtocolException {
         if (offset < 0 || offset + length > data.length) {

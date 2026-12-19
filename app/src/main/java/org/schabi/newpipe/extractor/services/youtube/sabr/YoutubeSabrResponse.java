@@ -3,8 +3,8 @@ package org.schabi.newpipe.extractor.services.youtube.sabr;
 import org.schabi.newpipe.extractor.services.youtube.sabr.exception.SabrProtocolException;
 import org.schabi.newpipe.extractor.services.youtube.sabr.generated.SabrFormatInitializationMetadata;
 import org.schabi.newpipe.extractor.services.youtube.sabr.generated.SabrMediaHeader;
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -22,10 +22,10 @@ public final class YoutubeSabrResponse {
     private static final int MAX_MALFORMED_MESSAGE_CHARS = 256;
 
     @Nullable private YoutubeSabrInfo info;
-    @Nonnull private List<SabrMediaSegment> segments = Collections.emptyList();
+    @NonNull private List<SabrMediaSegment> segments = Collections.emptyList();
     private int segmentCount;
     private int responseCode;
-    @Nonnull private String contentType = "";
+    @NonNull private String contentType = "";
     private long responseBytes;
     private long mediaPayloadBytes;
     private long mediaPartPayloadBytes;
@@ -62,10 +62,10 @@ public final class YoutubeSabrResponse {
 
     public YoutubeSabrResponse() { }
 
-    void complete(@Nonnull final YoutubeSabrInfo requestInfo,
-                  @Nonnull final List<SabrMediaSegment> responseSegments,
+    void complete(@NonNull final YoutubeSabrInfo requestInfo,
+                  @NonNull final List<SabrMediaSegment> responseSegments,
                   final int responseSegmentCount, final int httpResponseCode,
-                  @Nonnull final String responseContentType, final long rawResponseBytes,
+                  @NonNull final String responseContentType, final long rawResponseBytes,
                   final long rawMediaPayloadBytes, final long rawMediaPartPayloadBytes,
                   final long rawControlPayloadBytes, final long rawTotalPayloadBytes,
                   final long largestPartBytes, final long largestMediaPartPayloadBytes,
@@ -88,17 +88,17 @@ public final class YoutubeSabrResponse {
         firstSegmentElapsedMs = firstMediaElapsedMs;
     }
 
-    public void addPart(@Nonnull final UmpReader.UmpPart part) {
+    public void addPart(@NonNull final UmpReader.UmpPart part) {
         parts.add(part);
         addPartSummary(partSummaries, part.getType(), part.getSize());
     }
 
-    public void setPartSummaries(@Nonnull final List<String> summaries) {
+    public void setPartSummaries(@NonNull final List<String> summaries) {
         partSummaries.clear();
         partSummaries.addAll(summaries);
     }
 
-    public static void addPartSummary(@Nonnull final List<String> summaries,
+    public static void addPartSummary(@NonNull final List<String> summaries,
                                final int type, final int size) {
         final String value = type + ":" + size;
         if (summaries.isEmpty()) {
@@ -114,15 +114,15 @@ public final class YoutubeSabrResponse {
     }
 
     public void addUnknownPartType(final int type) { unknownPartTypes.add(type); }
-    public void addWireFieldSummary(final int type, @Nonnull final String summary) {
+    public void addWireFieldSummary(final int type, @NonNull final String summary) {
         wireFieldSummaries.add(type + "={" + summary + '}');
     }
-    public void addGenericPartDescription(final int type, @Nonnull final String description) {
+    public void addGenericPartDescription(final int type, @NonNull final String description) {
         genericPartDescriptions.computeIfAbsent(type, ignored -> new ArrayList<>())
                 .add(description);
     }
     public void addMalformedPart(final int type, final int size,
-                          @Nonnull final SabrProtocolException error) {
+                          @NonNull final SabrProtocolException error) {
         if (malformedParts.size() >= MAX_MALFORMED_PARTS) return;
         final String message = String.valueOf(error.getMessage());
         malformedParts.add(type + ":" + size + ":" + (message.length()
@@ -130,14 +130,14 @@ public final class YoutubeSabrResponse {
                 ? message.substring(0, MAX_MALFORMED_MESSAGE_CHARS) : message));
     }
     public void addFormatInitializationMetadata(
-            @Nonnull final SabrFormatInitializationMetadata value) {
+            @NonNull final SabrFormatInitializationMetadata value) {
         formatInitializationMetadata.add(value);
     }
-    public void addMediaHeader(@Nonnull final SabrMediaHeader value) { mediaHeaders.add(value); }
-    public void addSabrContextUpdate(@Nonnull final byte[] data) {
+    public void addMediaHeader(@NonNull final SabrMediaHeader value) { mediaHeaders.add(value); }
+    public void addSabrContextUpdate(@NonNull final byte[] data) {
         sabrContextUpdates.add(data.clone());
     }
-    public void addLiveMetadata(@Nonnull final byte[] data) { liveMetadata.add(data.clone()); }
+    public void addLiveMetadata(@NonNull final byte[] data) { liveMetadata.add(data.clone()); }
     public void addMediaBytes(final int headerId, final long bytes) {
         mediaBytesByHeaderId.put(headerId,
                 mediaBytesByHeaderId.getOrDefault(headerId, 0L) + bytes);
@@ -145,8 +145,8 @@ public final class YoutubeSabrResponse {
     public void addMediaEndHeaderId(final int headerId) { mediaEndHeaderIds.add(headerId); }
     public void setRedirectUrl(@Nullable final String value) { redirectUrl = value; }
     public void setSabrError(@Nullable final String value) { sabrError = value; }
-    public void setNextRequestPolicy(@Nonnull final byte[] data) { nextRequestPolicy = data.clone(); }
-    public void setSabrContextSendingPolicy(@Nonnull final byte[] data) {
+    public void setNextRequestPolicy(@NonNull final byte[] data) { nextRequestPolicy = data.clone(); }
+    public void setSabrContextSendingPolicy(@NonNull final byte[] data) {
         sabrContextSendingPolicy = data.clone();
     }
     public void setStreamProtectionStatus(final int value) { streamProtectionStatus = value; }
@@ -155,11 +155,11 @@ public final class YoutubeSabrResponse {
     public void setReloadRequested(final boolean value) { reloadRequested = value; }
     public void setReloadToken(@Nullable final String value) { reloadToken = value; }
 
-    @Nonnull public YoutubeSabrInfo getInfo() { return java.util.Objects.requireNonNull(info); }
-    @Nonnull public List<SabrMediaSegment> getSegments() { return segments; }
+    @NonNull public YoutubeSabrInfo getInfo() { return java.util.Objects.requireNonNull(info); }
+    @NonNull public List<SabrMediaSegment> getSegments() { return segments; }
     public int getSegmentCount() { return segmentCount; }
     public int getResponseCode() { return responseCode; }
-    @Nonnull public String getContentType() { return contentType; }
+    @NonNull public String getContentType() { return contentType; }
     public long getResponseBytes() { return responseBytes; }
     public long getMediaPayloadBytes() { return mediaPayloadBytes; }
     public long getMediaPartPayloadBytes() { return mediaPartPayloadBytes; }
@@ -170,19 +170,19 @@ public final class YoutubeSabrResponse {
     public long getMaxSegmentBytes() { return maxSegmentBytes; }
     public long getRequestElapsedMs() { return requestElapsedMs; }
     public long getFirstSegmentElapsedMs() { return firstSegmentElapsedMs; }
-    @Nonnull public List<UmpReader.UmpPart> getParts() {
+    @NonNull public List<UmpReader.UmpPart> getParts() {
         return Collections.unmodifiableList(parts);
     }
-    @Nonnull public List<SabrFormatInitializationMetadata> getFormatInitializationMetadata() {
+    @NonNull public List<SabrFormatInitializationMetadata> getFormatInitializationMetadata() {
         return Collections.unmodifiableList(formatInitializationMetadata);
     }
-    @Nonnull public List<SabrMediaHeader> getMediaHeaders() {
+    @NonNull public List<SabrMediaHeader> getMediaHeaders() {
         return Collections.unmodifiableList(mediaHeaders);
     }
-    @Nonnull public List<byte[]> getSabrContextUpdates() {
+    @NonNull public List<byte[]> getSabrContextUpdates() {
         return Collections.unmodifiableList(sabrContextUpdates);
     }
-    @Nonnull public List<byte[]> getLiveMetadata() {
+    @NonNull public List<byte[]> getLiveMetadata() {
         return Collections.unmodifiableList(liveMetadata);
     }
     @Nullable public String getRedirectUrl() { return redirectUrl; }
@@ -210,7 +210,7 @@ public final class YoutubeSabrResponse {
         return streamProtectionStatus == ATTESTATION_PENDING;
     }
 
-    @Nonnull
+    @NonNull
     public List<String> getIntegrityIssues() {
         final List<String> issues = new ArrayList<>();
         final List<Integer> headerIds = new ArrayList<>();
@@ -238,7 +238,7 @@ public final class YoutubeSabrResponse {
         return issues;
     }
 
-    @Nonnull
+    @NonNull
     public String summarizeForDiagnostics() {
         return "parts=" + partSummaries + ", wireFields=" + wireFieldSummaries
                 + ", controls=" + genericPartDescriptions + ", mediaHeaders=" + mediaHeaders.size()
@@ -249,7 +249,7 @@ public final class YoutubeSabrResponse {
                 + ", backoffMs=" + backoffTimeMs + ", reload=" + reloadRequested;
     }
 
-    @Nonnull
+    @NonNull
     public String summarizeNoMediaResponse() {
         return "parts=" + parts.size() + ", status=" + streamProtectionStatus
                 + ", maxRetries=" + streamProtectionMaxRetries + ", backoffMs=" + backoffTimeMs

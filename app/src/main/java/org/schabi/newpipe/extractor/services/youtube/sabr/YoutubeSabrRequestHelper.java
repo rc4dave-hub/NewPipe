@@ -8,8 +8,8 @@ import org.schabi.newpipe.extractor.services.youtube.sabr.exception.SabrProtocol
 import org.schabi.newpipe.extractor.services.youtube.sabr.protocol.SabrProto;
 import org.schabi.newpipe.extractor.services.youtube.sabr.protocol.SabrStreamingResponseReader;
 
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import java.io.File;
 import java.io.FilterInputStream;
 import java.io.IOException;
@@ -32,10 +32,10 @@ public final class YoutubeSabrRequestHelper {
     private YoutubeSabrRequestHelper() {
     }
 
-    @Nonnull
+    @NonNull
     public static byte[] fetchInitializationData(
-            @Nonnull final YoutubeSabrInfo.Format format,
-            @Nonnull final byte[] poToken,
+            @NonNull final YoutubeSabrInfo.Format format,
+            @NonNull final byte[] poToken,
             final long timeoutMs) throws IOException {
         final String initializationUrl = format.getInitializationUrl();
         final long start = format.getInitRangeStart();
@@ -65,11 +65,11 @@ public final class YoutubeSabrRequestHelper {
         }
     }
 
-    @Nonnull
-    static YoutubeSabrResponse post(@Nonnull final YoutubeSabrInfo info,
-                                    @Nonnull final YoutubeSabrRequest request,
-                                    @Nonnull final YoutubeSabrSession session,
-                                    @Nonnull final String serverAbrStreamingUrl,
+    @NonNull
+    static YoutubeSabrResponse post(@NonNull final YoutubeSabrInfo info,
+                                    @NonNull final YoutubeSabrRequest request,
+                                    @NonNull final YoutubeSabrSession session,
+                                    @NonNull final String serverAbrStreamingUrl,
                                     final int requestNumber,
                                     @Nullable final SabrStreamingResponseReader
                                             .SegmentConsumer segmentConsumer,
@@ -120,10 +120,10 @@ public final class YoutubeSabrRequestHelper {
         }
     }
 
-    @Nonnull
-    private static byte[] buildMediaRequest(@Nonnull final YoutubeSabrInfo info,
-                                            @Nonnull final YoutubeSabrRequest sabrRequest,
-                                            @Nonnull final YoutubeSabrSession session,
+    @NonNull
+    private static byte[] buildMediaRequest(@NonNull final YoutubeSabrInfo info,
+                                            @NonNull final YoutubeSabrRequest sabrRequest,
+                                            @NonNull final YoutubeSabrSession session,
                                             final boolean followUp)
             throws SabrProtocolException {
         final String ustreamerConfig = info.getVideoPlaybackUstreamerConfig();
@@ -178,7 +178,7 @@ public final class YoutubeSabrRequestHelper {
         return request.toByteArray();
     }
 
-    @Nonnull
+    @NonNull
     private static byte[] buildClientAbrState(@Nullable final YoutubeSabrInfo.Format audioFormat,
                                                @Nullable final YoutubeSabrInfo.Format videoFormat,
                                                final long playerTimeMs,
@@ -242,7 +242,7 @@ public final class YoutubeSabrRequestHelper {
         return bitrate > 0 ? bitrate * 2L : -1;
     }
 
-    private static void writePreferredFormats(@Nonnull final SabrProto.Writer request,
+    private static void writePreferredFormats(@NonNull final SabrProto.Writer request,
                                               @Nullable final YoutubeSabrInfo.Format audioFormat,
                                               @Nullable final YoutubeSabrInfo.Format videoFormat) {
         if (audioFormat != null) {
@@ -253,9 +253,9 @@ public final class YoutubeSabrRequestHelper {
         }
     }
 
-    @Nonnull
-    private static byte[] buildStreamerContext(@Nonnull final YoutubeSabrInfo info,
-                                               @Nonnull final YoutubeSabrSession session) {
+    @NonNull
+    private static byte[] buildStreamerContext(@NonNull final YoutubeSabrInfo info,
+                                               @NonNull final YoutubeSabrSession session) {
         final SabrProto.Writer context = new SabrProto.Writer();
         context.writeMessage(1, buildClientInfo(info));
         final byte[] poToken = session.getRawPoToken();
@@ -279,8 +279,8 @@ public final class YoutubeSabrRequestHelper {
         return context.toByteArray();
     }
 
-    private static void addBufferedRange(@Nonnull final List<byte[]> ranges,
-                                         @Nonnull final YoutubeSabrRequest.Track track) {
+    private static void addBufferedRange(@NonNull final List<byte[]> ranges,
+                                         @NonNull final YoutubeSabrRequest.Track track) {
         final YoutubeSabrFormatTimeline timeline = track.getTimeline();
         final int bufferedThrough = track.getBufferedThrough();
         if (timeline == null) {
@@ -299,8 +299,8 @@ public final class YoutubeSabrRequestHelper {
                 startSequence, endSequence, 1000));
     }
 
-    @Nonnull
-    private static byte[] buildClientInfo(@Nonnull final YoutubeSabrInfo info) {
+    @NonNull
+    private static byte[] buildClientInfo(@NonNull final YoutubeSabrInfo info) {
         final SabrProto.Writer client = new SabrProto.Writer();
         client.writeInt32(16, MWEB_CLIENT_ID);
         client.writeStringIfNotEmpty(17, info.getClientVersion());
@@ -309,7 +309,7 @@ public final class YoutubeSabrRequestHelper {
         return client.toByteArray();
     }
 
-    @Nonnull
+    @NonNull
     private static byte[] buildBufferedRange(final int itag,
                                              final long lastModified,
                                              @Nullable final String xtags,
@@ -340,7 +340,7 @@ public final class YoutubeSabrRequestHelper {
         return range.toByteArray();
     }
 
-    @Nonnull
+    @NonNull
     private static Map<String, List<String>> buildRequestHeaders() {
         final Map<String, List<String>> headers = new HashMap<>();
         headers.put("Content-Type", Collections.singletonList("application/x-protobuf"));
@@ -350,29 +350,29 @@ public final class YoutubeSabrRequestHelper {
         return headers;
     }
 
-    @Nonnull
-    private static String withSessionParameters(@Nonnull final String url,
-                                                @Nonnull final String cpn,
+    @NonNull
+    private static String withSessionParameters(@NonNull final String url,
+                                                @NonNull final String cpn,
                                                 final int requestNumber) {
         String result = appendQueryParameterIfMissing(url, "alr", "yes");
         result = appendQueryParameterIfMissing(result, "cpn", cpn);
         return setQueryParameter(result, "rn", String.valueOf(requestNumber));
     }
 
-    @Nonnull
-    private static String appendQueryParameterIfMissing(@Nonnull final String url,
-                                                        @Nonnull final String name,
-                                                        @Nonnull final String value) {
+    @NonNull
+    private static String appendQueryParameterIfMissing(@NonNull final String url,
+                                                        @NonNull final String name,
+                                                        @NonNull final String value) {
         if (url.matches(".*(?:[?&])" + name + "=[^&]*.*")) {
             return url;
         }
         return url + (url.contains("?") ? '&' : '?') + name + '=' + value;
     }
 
-    @Nonnull
-    private static String setQueryParameter(@Nonnull final String url,
-                                            @Nonnull final String name,
-                                            @Nonnull final String value) {
+    @NonNull
+    private static String setQueryParameter(@NonNull final String url,
+                                            @NonNull final String name,
+                                            @NonNull final String value) {
         final int fragmentIndex = url.indexOf('#');
         final String baseUrl = fragmentIndex < 0 ? url : url.substring(0, fragmentIndex);
         final String fragment = fragmentIndex < 0 ? "" : url.substring(fragmentIndex);
@@ -403,8 +403,8 @@ public final class YoutubeSabrRequestHelper {
         return result.append(name).append('=').append(value).append(fragment).toString();
     }
 
-    @Nonnull
-    private static byte[] decodeBase64(@Nonnull final String value) throws SabrProtocolException {
+    @NonNull
+    private static byte[] decodeBase64(@NonNull final String value) throws SabrProtocolException {
         try {
             return Base64.getDecoder().decode(padBase64(value));
         } catch (final IllegalArgumentException first) {
@@ -416,8 +416,8 @@ public final class YoutubeSabrRequestHelper {
         }
     }
 
-    @Nonnull
-    private static String padBase64(@Nonnull final String value) {
+    @NonNull
+    private static String padBase64(@NonNull final String value) {
         final int padding = (4 - value.length() % 4) % 4;
         final StringBuilder builder = new StringBuilder(value);
         for (int i = 0; i < padding; i++) {
@@ -430,8 +430,8 @@ public final class YoutubeSabrRequestHelper {
         return Math.max(0L, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNs));
     }
 
-    @Nonnull
-    private static byte[] readExactly(@Nonnull final InputStream input,
+    @NonNull
+    private static byte[] readExactly(@NonNull final InputStream input,
                                       final int length) throws IOException {
         final byte[] data = new byte[length];
         int offset = 0;
@@ -449,7 +449,7 @@ public final class YoutubeSabrRequestHelper {
     private static final class CountingInputStream extends FilterInputStream {
         private long count;
 
-        private CountingInputStream(@Nonnull final InputStream input) {
+        private CountingInputStream(@NonNull final InputStream input) {
             super(input);
         }
 
@@ -463,7 +463,7 @@ public final class YoutubeSabrRequestHelper {
         }
 
         @Override
-        public int read(@Nonnull final byte[] buffer, final int offset, final int length)
+        public int read(@NonNull final byte[] buffer, final int offset, final int length)
                 throws IOException {
             final int read = super.read(buffer, offset, length);
             if (read > 0) {

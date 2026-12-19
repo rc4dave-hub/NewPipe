@@ -1,6 +1,6 @@
 package org.schabi.newpipe.extractor.services.youtube.sabr.media;
 
-import javax.annotation.Nonnull;
+import androidx.annotation.NonNull;
 import java.nio.charset.StandardCharsets;
 
 /**
@@ -12,7 +12,7 @@ public final class SabrSelfInitializingSegment {
     }
 
     /** End offset of a leading {@code ftyp}+{@code moov} pair, or -1 when there is none. */
-    public static int initializationEnd(@Nonnull final byte[] data) {
+    public static int initializationEnd(@NonNull final byte[] data) {
         int offset = 0;
         while (offset + 8 <= data.length) {
             final long size = (data[offset] & 0xffL) << 24 | (data[offset + 1] & 0xff) << 16

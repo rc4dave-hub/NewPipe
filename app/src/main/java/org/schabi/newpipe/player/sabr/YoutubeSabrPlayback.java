@@ -27,7 +27,8 @@ import java.util.List;
  * Builds a SABR ExoPlayer source for YouTube VOD/post-live playback.
  *
  * <p>Returns {@code null} when SABR cannot be prepared so callers can fall back to the existing
- * VISIONOS progressive/DASH path.</p>
+ * VISIONOS progressive/DASH path. The setup failure is retained so a later fallback 403 can still
+ * show why SABR was not used.</p>
  */
 public final class YoutubeSabrPlayback {
     private static final String TAG = "YoutubeSabrPlayback";
@@ -70,8 +71,13 @@ public final class YoutubeSabrPlayback {
                     .setUri("sabr://" + info.getId())
                     .setMediaId(info.getId())
                     .build();
-            return new SabrDashMediaSource(context, mediaItem, spec, dataSource, 0);
+            final MediaSource source = new SabrDashMediaSource(
+                    context, mediaItem, spec, dataSource, 0);
+            YoutubeSabrFailures.clear(info.getId());
+            Log.i(TAG, "Using SABR playback for " + info.getId());
+            return source;
         } catch (final Exception e) {
+            YoutubeSabrFailures.record(info.getId(), e);
             Log.w(TAG, "SABR playback unavailable for " + info.getId()
                     + ", falling back to direct streams", e);
             return null;

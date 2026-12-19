@@ -5,8 +5,8 @@ import org.schabi.newpipe.extractor.services.youtube.sabr.media.SabrMp4SegmentIn
 import org.schabi.newpipe.extractor.services.youtube.sabr.media.SabrSegmentIndex;
 import org.schabi.newpipe.extractor.services.youtube.sabr.media.SabrWebmSegmentIndexParser;
 
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 /**
  * The segment timeline of one SABR format.
@@ -36,10 +36,10 @@ public final class YoutubeSabrFormatTimeline {
         this.segmentDurationMs = segmentDurationMs;
     }
 
-    @Nonnull
+    @NonNull
     public static YoutubeSabrFormatTimeline parse(
-            @Nonnull final YoutubeSabrInfo.Format format,
-            @Nonnull final byte[] initializationData) throws SabrProtocolException {
+            @NonNull final YoutubeSabrInfo.Format format,
+            @NonNull final byte[] initializationData) throws SabrProtocolException {
         final String mimeType = format.getMimeType();
         if (mimeType == null) {
             throw new SabrProtocolException("Missing SABR format MIME type: itag="
@@ -68,7 +68,7 @@ public final class YoutubeSabrFormatTimeline {
      * @param startTimeMs   absolute broadcast time of {@code startSequence}
      * @param segmentDurationMs target duration of one sequence, used while no exact index exists
      */
-    @Nonnull
+    @NonNull
     public static YoutubeSabrFormatTimeline live(final int startSequence,
                                                  final int endSequence,
                                                  final long startTimeMs,
@@ -96,8 +96,8 @@ public final class YoutubeSabrFormatTimeline {
      */
     @Nullable
     public static YoutubeSabrFormatTimeline fromLiveMetadata(
-            @Nonnull final YoutubeSabrSession session,
-            @Nonnull final YoutubeSabrInfo.Format format) {
+            @NonNull final YoutubeSabrSession session,
+            @NonNull final YoutubeSabrInfo.Format format) {
         if (!session.isLive()) {
             return null;
         }

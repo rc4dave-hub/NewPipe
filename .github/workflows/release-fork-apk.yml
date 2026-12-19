@@ -1,0 +1,119 @@
+name: Release fork debug APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag. Leave empty to use v<versionName>-<short-sha>."
+        required: false
+        type: string
+        default: ""
+      release_name:
+        description: "GitHub Release title. Leave empty to use NewPipe fork debug v<versionName> (<short-sha>)."
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  release-fork-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out triggered ref
+        uses: actions/checkout@v6
+
+      - name: Attach branch for debug applicationId suffix
+        # Debug builds suffix the application ID from the current git branch.
+        # actions/checkout leaves a detached HEAD, which would produce
+        # org.schabi.newpipe.debug.HEAD instead of org.schabi.newpipe.debug on dev.
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "branch" ]; then
+            git checkout -B "${GITHUB_REF_NAME}"
+          fi
+          git rev-parse --abbrev-ref HEAD
+          git rev-parse --short HEAD
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Build installable debug APK
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Rename APK from output metadata
+        id: apk
+        run: |
+          METADATA="app/build/outputs/apk/debug/output-metadata.json"
+          VERSION_NAME="$(jq -r '.elements[0].versionName' "$METADATA")"
+          APPLICATION_ID="$(jq -r '.applicationId' "$METADATA")"
+          SHORT_SHA="$(git rev-parse --short HEAD)"
+          APK_NAME="NewPipe-v${VERSION_NAME}-debug.apk"
+          APK_PATH="app/build/outputs/apk/debug/${APK_NAME}"
+
+          # assume there is only one APK in that folder
+          mv app/build/outputs/apk/debug/*.apk "$APK_PATH"
+
+          echo "Version name: ${VERSION_NAME}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Application ID: ${APPLICATION_ID}" >> "$GITHUB_STEP_SUMMARY"
+          echo "APK: ${APK_NAME}" >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          cat "$METADATA" >> "$GITHUB_STEP_SUMMARY"
+          echo >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "application_id=${APPLICATION_ID}" >> "$GITHUB_OUTPUT"
+          echo "short_sha=${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
+          echo "apk_path=${APK_PATH}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: NewPipe-debug-apk
+          path: ${{ steps.apk.outputs.apk_path }}
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_RELEASE_NAME: ${{ inputs.release_name }}
+          VERSION_NAME: ${{ steps.apk.outputs.version_name }}
+          APPLICATION_ID: ${{ steps.apk.outputs.application_id }}
+          SHORT_SHA: ${{ steps.apk.outputs.short_sha }}
+          APK_PATH: ${{ steps.apk.outputs.apk_path }}
+        run: |
+          TAG="${INPUT_TAG}"
+          if [ -z "$TAG" ]; then
+            TAG="v${VERSION_NAME}-${SHORT_SHA}"
+          fi
+
+          RELEASE_NAME="${INPUT_RELEASE_NAME}"
+          if [ -z "$RELEASE_NAME" ]; then
+            RELEASE_NAME="NewPipe fork debug v${VERSION_NAME} (${SHORT_SHA})"
+          fi
+
+          {
+            echo "Installable debug-signed APK built from \`${GITHUB_REF_NAME}\` at \`${GITHUB_SHA}\`."
+            echo
+            echo "This build includes the PR #1 \`TransactionTooLargeException\` fix: error reports are stored in cache files so tapping Report no longer parcels an oversized \`ErrorInfo\` through Binder."
+            echo
+            echo "**Signing:** debug-signed with the standard Android debug keystore so the APK can be installed without a release keystore. This is not an official NewPipe release."
+            echo
+            echo "**Package ID:** \`${APPLICATION_ID}\`"
+            echo "On \`dev\` / \`master\`, \`assembleDebug\` uses \`applicationIdSuffix \".debug\"\`, so this APK can be installed side-by-side with official NewPipe."
+            echo
+            echo "**Install:** download the attached APK, allow installs from unknown sources if prompted, and open the file on the device."
+          } > /tmp/release-notes.md
+
+          gh release create "$TAG" "$APK_PATH" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --target "${GITHUB_SHA}" \
+            --title "$RELEASE_NAME" \
+            --notes-file /tmp/release-notes.md

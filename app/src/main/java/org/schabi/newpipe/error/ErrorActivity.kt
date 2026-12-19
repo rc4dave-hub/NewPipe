@@ -5,8 +5,10 @@
 
 package org.schabi.newpipe.error
 
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
@@ -14,11 +16,13 @@ import android.view.Menu
 import android.view.MenuItem
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
 import com.grack.nanojson.JsonWriter
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import java.util.UUID
 import org.schabi.newpipe.BuildConfig
 import org.schabi.newpipe.R
 import org.schabi.newpipe.databinding.ActivityErrorBinding
@@ -33,6 +37,7 @@ import org.schabi.newpipe.util.text.setTextWithLinks
  */
 class ErrorActivity : AppCompatActivity() {
     private lateinit var errorInfo: ErrorInfo
+    private var errorInfoKey: String? = null
     private lateinit var currentTimeStamp: String
 
     private lateinit var binding: ActivityErrorBinding
@@ -80,7 +85,8 @@ class ErrorActivity : AppCompatActivity() {
             setDisplayShowTitleEnabled(true)
         }
 
-        errorInfo = IntentCompat.getParcelableExtra(intent, ERROR_INFO, ErrorInfo::class.java)!!
+        errorInfoKey = intent.getStringExtra(ERROR_INFO_KEY)
+        errorInfo = loadErrorInfo()
 
         // important add guru meditation
         addGuruMeditation()
@@ -92,7 +98,7 @@ class ErrorActivity : AppCompatActivity() {
         }
 
         binding.errorReportCopyButton.setOnClickListener { _ ->
-            ShareUtils.copyToClipboard(this, buildMarkdown())
+            ShareUtils.copyToClipboard(this, ErrorReportTransfer.limitForBinder(buildMarkdown()))
         }
 
         binding.errorReportGitHubButton.setOnClickListener { _ ->
@@ -121,11 +127,7 @@ class ErrorActivity : AppCompatActivity() {
             }
 
             R.id.menu_item_share_error -> {
-                ShareUtils.shareText(
-                    applicationContext,
-                    getString(R.string.error_report_title),
-                    buildJson()
-                )
+                shareErrorReport(buildJson(), "newpipe_error_report.json")
                 true
             }
 
@@ -144,12 +146,7 @@ class ErrorActivity : AppCompatActivity() {
             }
             .setPositiveButton(R.string.accept) { _, _ ->
                 if (action == "EMAIL") { // send on email
-                    val intent = Intent(Intent.ACTION_SENDTO)
-                        .setData("mailto:".toUri()) // only email apps should handle this
-                        .putExtra(Intent.EXTRA_EMAIL, arrayOf(ERROR_EMAIL_ADDRESS))
-                        .putExtra(Intent.EXTRA_SUBJECT, errorEmailSubject)
-                        .putExtra(Intent.EXTRA_TEXT, buildJson())
-                    ShareUtils.openIntentInApp(context, intent)
+                    sendErrorReportEmail(context)
                 } else if (action == "GITHUB") { // open the NewPipe issue page on GitHub
                     ShareUtils.openUrlInApp(this, ERROR_GITHUB_ISSUE_URL)
                 }
@@ -267,12 +264,109 @@ class ErrorActivity : AppCompatActivity() {
         binding.errorSorryView.text = text
     }
 
+    override fun onDestroy() {
+        super.onDestroy()
+        // Keep the cache file across configuration changes so the recreated activity can reload it.
+        if (isFinishing) {
+            ErrorInfoStore.delete(this, errorInfoKey)
+        }
+    }
+
+    private fun loadErrorInfo(): ErrorInfo {
+        ErrorInfoStore.get(this, errorInfoKey)?.let { stored ->
+            return stored
+        }
+
+        // Older notifications and a store-write failure may still parcel a compacted ErrorInfo.
+        IntentCompat.getParcelableExtra(intent, ERROR_INFO, ErrorInfo::class.java)?.let { parceled ->
+            return parceled.withCompactedStackTraces()
+        }
+
+        return missingErrorInfo()
+    }
+
+    private fun missingErrorInfo(): ErrorInfo {
+        return ErrorInfo(
+            arrayOf(getString(R.string.error_report_missing)),
+            UserAction.UI_ERROR,
+            "Missing error report",
+            null,
+            R.string.error_report_missing
+        )
+    }
+
+    private fun shareErrorReport(report: String, fileName: String) {
+        if (!ErrorReportTransfer.exceedsBinderLimit(report)) {
+            ShareUtils.shareText(
+                applicationContext,
+                getString(R.string.error_report_title),
+                report
+            )
+            return
+        }
+
+        val uri = writeShareableReport(fileName, report) ?: run {
+            ShareUtils.shareText(
+                applicationContext,
+                getString(R.string.error_report_title),
+                ErrorReportTransfer.limitForBinder(report)
+            )
+            return
+        }
+
+        val shareIntent = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_TITLE, getString(R.string.error_report_title))
+            .putExtra(Intent.EXTRA_SUBJECT, getString(R.string.error_report_title))
+            .putExtra(Intent.EXTRA_TEXT, getString(R.string.error_report_share_truncated))
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        shareIntent.clipData = ClipData.newUri(contentResolver, fileName, uri)
+        ShareUtils.openIntentInApp(this, shareIntent)
+    }
+
+    private fun sendErrorReportEmail(context: Context) {
+        val report = buildJson()
+        val intent = Intent(Intent.ACTION_SENDTO)
+            .setData("mailto:".toUri()) // only email apps should handle this
+            .putExtra(Intent.EXTRA_EMAIL, arrayOf(ERROR_EMAIL_ADDRESS))
+            .putExtra(Intent.EXTRA_SUBJECT, errorEmailSubject)
+
+        if (!ErrorReportTransfer.exceedsBinderLimit(report)) {
+            intent.putExtra(Intent.EXTRA_TEXT, report)
+        } else {
+            val uri = writeShareableReport("newpipe_error_report.json", report)
+            intent.putExtra(
+                Intent.EXTRA_TEXT,
+                ErrorReportTransfer.limitForBinder(report)
+            )
+            if (uri != null) {
+                intent.putExtra(Intent.EXTRA_STREAM, uri)
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                intent.clipData = ClipData.newUri(contentResolver, "newpipe_error_report.json", uri)
+            }
+        }
+        ShareUtils.openIntentInApp(context, intent)
+    }
+
+    private fun writeShareableReport(fileName: String, content: String): Uri? {
+        return try {
+            val uniqueName = "${UUID.randomUUID()}_$fileName"
+            val file = ErrorReportTransfer.writeShareFile(cacheDir, uniqueName, content)
+            FileProvider.getUriForFile(this, "$packageName.errorfiles", file)
+        } catch (error: Exception) {
+            Log.e(TAG, "Unable to write shareable error report", error)
+            null
+        }
+    }
+
     companion object {
         // LOG TAGS
         private val TAG = ErrorActivity::class.java.toString()
 
         // BUNDLE TAGS
         const val ERROR_INFO = "error_info"
+        const val ERROR_INFO_KEY = "error_info_key"
 
         private const val ERROR_EMAIL_ADDRESS = "crashreport@newpipe.schabi.org"
         private const val ERROR_EMAIL_SUBJECT = "Exception in "

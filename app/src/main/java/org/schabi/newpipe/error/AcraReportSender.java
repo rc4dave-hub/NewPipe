@@ -33,6 +33,8 @@ public class AcraReportSender implements ReportSender {
 
     @Override
     public void send(@NonNull final Context context, @NonNull final CrashReportData report) {
+        // ErrorUtil stores the report in ErrorInfoStore and launches ErrorActivity with a key,
+        // so a large ACRA stack trace is not parceled into the activity Intent.
         ErrorUtil.openActivity(context, new ErrorInfo(
                 new String[]{report.getString(ReportField.STACK_TRACE)},
                 UserAction.UI_ERROR,

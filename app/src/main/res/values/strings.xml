@@ -274,6 +274,8 @@
     <string name="info_labels">What:\nRequest:\nContent Language:\nContent Country:\nApp Language:\nService:\nTimestamp:\nPackage:\nVersion:\nOS version:</string>
     <string name="your_comment">Your comment (in English):</string>
     <string name="error_details_headline">Details:</string>
+    <string name="error_report_missing">The error details are no longer available.</string>
+    <string name="error_report_share_truncated">The report was truncated because it was too large to share directly.</string>
     <!-- Content descriptions (for better accessibility) -->
     <string name="detail_thumbnail_view_description">Play video, duration:</string>
     <string name="detail_uploader_thumbnail_view_description">Uploader\'s avatar thumbnail</string>

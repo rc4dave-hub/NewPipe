@@ -115,6 +115,10 @@ class ErrorUtil {
          */
         @JvmStatic
         fun createNotification(context: Context, errorInfo: ErrorInfo) {
+            val launchIntent = getErrorActivityIntent(context, errorInfo)
+            val requestCode = launchIntent.getStringExtra(ErrorActivity.ERROR_INFO_KEY)
+                ?.hashCode()
+                ?: ERROR_REPORT_NOTIFICATION_ID
             val notificationBuilder: NotificationCompat.Builder =
                 NotificationCompat.Builder(
                     context,
@@ -127,8 +131,8 @@ class ErrorUtil {
                     .setContentIntent(
                         PendingIntentCompat.getActivity(
                             context,
-                            0,
-                            getErrorActivityIntent(context, errorInfo),
+                            requestCode,
+                            launchIntent,
                             PendingIntent.FLAG_UPDATE_CURRENT,
                             false
                         )
@@ -147,9 +151,20 @@ class ErrorUtil {
             }
         }
 
-        private fun getErrorActivityIntent(context: Context, errorInfo: ErrorInfo): Intent {
+        /**
+         * Builds an [ErrorActivity] intent that carries only a cache key. The full [ErrorInfo],
+         * including potentially huge stack traces, is written to [ErrorInfoStore].
+         */
+        @JvmStatic
+        fun getErrorActivityIntent(context: Context, errorInfo: ErrorInfo): Intent {
             val intent = Intent(context, ErrorActivity::class.java)
-            intent.putExtra(ErrorActivity.ERROR_INFO, errorInfo)
+            val key = ErrorInfoStore.put(context, errorInfo)
+            if (key != null) {
+                intent.putExtra(ErrorActivity.ERROR_INFO_KEY, key)
+            } else {
+                // Last-resort fallback: parcel a compacted report that is already size-capped.
+                intent.putExtra(ErrorActivity.ERROR_INFO, errorInfo.withCompactedStackTraces())
+            }
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             return intent
         }

@@ -140,13 +140,73 @@ class ErrorInfo private constructor(
         return message.getText(context)
     }
 
+    /**
+     * Returns a copy whose [stackTraces] have been grouped and capped for storage and sharing.
+     */
+    fun withCompactedStackTraces(): ErrorInfo {
+        return copyWithStackTraces(ErrorStackTraceCompactor.compact(stackTraces))
+    }
+
+    internal fun copyWithStackTraces(newStackTraces: Array<String>): ErrorInfo {
+        return ErrorInfo(
+            newStackTraces,
+            userAction,
+            request,
+            serviceId,
+            message,
+            isReportable,
+            isRetryable,
+            recaptchaUrl,
+            openInBrowserUrl
+        )
+    }
+
+    internal fun messageStringRes(): Int = message.stringResId
+
+    internal fun messageFormatArgs(): Array<String> = message.arguments
+
     companion object {
+        /**
+         * Rebuilds an [ErrorInfo] from values persisted by [ErrorInfoStore].
+         */
+        @JvmStatic
+        internal fun restore(
+            stackTraces: Array<String>,
+            userAction: UserAction,
+            request: String,
+            serviceId: Int?,
+            @StringRes message: Int,
+            formatArgs: Array<String>,
+            isReportable: Boolean,
+            isRetryable: Boolean,
+            recaptchaUrl: String?,
+            openInBrowserUrl: String?
+        ): ErrorInfo {
+            return ErrorInfo(
+                stackTraces,
+                userAction,
+                request,
+                serviceId,
+                ErrorMessage(message, *formatArgs),
+                isReportable,
+                isRetryable,
+                recaptchaUrl,
+                openInBrowserUrl
+            )
+        }
+
         @Parcelize
         class ErrorMessage(
             @StringRes
             private val stringRes: Int,
             private vararg val formatArgs: String
         ) : Parcelable {
+            internal val stringResId: Int
+                get() = stringRes
+
+            internal val arguments: Array<String>
+                get() = Array(formatArgs.size) { index -> formatArgs[index] }
+
             fun getText(context: Context): CharSequence {
                 // Ensure locale aware context via ContextCompat.getContextForLanguage() (just in case context is not AppCompatActivity)
                 val ctx = ContextCompat.getContextForLanguage(context)

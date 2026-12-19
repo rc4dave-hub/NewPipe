@@ -12,8 +12,8 @@ import org.schabi.newpipe.extractor.services.youtube.sabr.protocol.SabrProto;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
 import okhttp3.HttpUrl;
 
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import java.io.File;
 import java.io.IOException;
 import java.net.ConnectException;
@@ -47,19 +47,19 @@ public final class YoutubeSabrSession {
      */
     private static final Pattern GOOGLEVIDEO_HOST_PATTERN =
             Pattern.compile("^rr(\\d+)---[^/]+\\.googlevideo\\.com$");
-    @Nonnull
+    @NonNull
     private YoutubeSabrInfo info;
     @Nullable
     private volatile SabrInfoReloader infoReloader;
     @Nullable
     private final File segmentSpoolDirectory;
-    @Nonnull
+    @NonNull
     private String serverAbrStreamingUrl;
     /**
      * Candidate streaming URLs, in preference order, built from the {@code mn} node list and the
      * {@code mvi} index of the current URL. Index 0 is always the URL the server handed us.
      */
-    @Nonnull
+    @NonNull
     private List<String> hostCandidates = Collections.emptyList();
     private int hostCandidateIndex;
     private int requestNumber;
@@ -87,11 +87,11 @@ public final class YoutubeSabrSession {
     // Construction
     // -------------------------------------------------------------------------
 
-    public YoutubeSabrSession(@Nonnull final YoutubeSabrInfo info) {
+    public YoutubeSabrSession(@NonNull final YoutubeSabrInfo info) {
         this(info, null);
     }
 
-    public YoutubeSabrSession(@Nonnull final YoutubeSabrInfo info,
+    public YoutubeSabrSession(@NonNull final YoutubeSabrInfo info,
                               @Nullable final File segmentSpoolDirectory) {
         if (info.getServerAbrStreamingUrl() == null || info.getServerAbrStreamingUrl().isEmpty()) {
             throw new IllegalArgumentException("Missing SABR streaming URL");
@@ -106,9 +106,9 @@ public final class YoutubeSabrSession {
     // SABR transactions
     // -------------------------------------------------------------------------
 
-    @Nonnull
+    @NonNull
     private YoutubeSabrResponse fetchNextResponse(
-            @Nonnull final YoutubeSabrRequest request,
+            @NonNull final YoutubeSabrRequest request,
             @Nullable final SabrStreamingResponseReader.SegmentConsumer segmentConsumer)
             throws IOException, ExtractionException {
         final YoutubeSabrRequest.PlaybackState playbackState = request.getPlaybackState();
@@ -162,9 +162,9 @@ public final class YoutubeSabrSession {
      * number because no response was received, so a rotated retry is the same logical request.
      *</p>
      */
-    @Nonnull
+    @NonNull
     private YoutubeSabrResponse postWithHostRotation(
-            @Nonnull final YoutubeSabrRequest request,
+            @NonNull final YoutubeSabrRequest request,
             @Nullable final SabrStreamingResponseReader.SegmentConsumer segmentConsumer,
             @Nullable final SabrStreamingResponseReader.SegmentConsumer startedConsumer)
             throws IOException, ExtractionException {
@@ -186,7 +186,7 @@ public final class YoutubeSabrSession {
         }
     }
 
-    private void updateHostCandidates(@Nonnull final String url) {
+    private void updateHostCandidates(@NonNull final String url) {
         hostCandidates = buildHostCandidates(url);
         hostCandidateIndex = 0;
     }
@@ -208,8 +208,8 @@ public final class YoutubeSabrSession {
      * under the {@code mn} parameter, keeping the current URL first and preserving all other
      * parameters (including the signature, which is not bound to the host).
      */
-    @Nonnull
-    private static List<String> buildHostCandidates(@Nonnull final String url) {
+    @NonNull
+    private static List<String> buildHostCandidates(@NonNull final String url) {
         final HttpUrl parsed = HttpUrl.parse(url);
         if (parsed == null) {
             return Collections.singletonList(url);
@@ -242,14 +242,14 @@ public final class YoutubeSabrSession {
     }
 
     @Nullable
-    private static String hostOf(@Nonnull final String url) {
+    private static String hostOf(@NonNull final String url) {
         final HttpUrl parsed = HttpUrl.parse(url);
         return parsed == null ? null : parsed.host();
     }
 
     public synchronized RequestResult requestOnce(
-            @Nonnull final YoutubeSabrRequest request,
-            @Nonnull final SabrStreamingResponseReader.SegmentConsumer consumer)
+            @NonNull final YoutubeSabrRequest request,
+            @NonNull final SabrStreamingResponseReader.SegmentConsumer consumer)
             throws IOException, ExtractionException {
         final long backoffRemainingMs = getBackoffRemainingMs();
         if (backoffRemainingMs > 0) {
@@ -300,8 +300,8 @@ public final class YoutubeSabrSession {
 
     @Nullable
     private YoutubeSabrResponse fetchAndProcessResponse(
-            @Nonnull final YoutubeSabrRequest request,
-            @Nonnull final SabrStreamingResponseReader.SegmentConsumer segmentConsumer)
+            @NonNull final YoutubeSabrRequest request,
+            @NonNull final SabrStreamingResponseReader.SegmentConsumer segmentConsumer)
             throws IOException, ExtractionException {
         final YoutubeSabrResponse result;
         try {
@@ -332,7 +332,7 @@ public final class YoutubeSabrSession {
     // Response control and protocol state updates
     // -------------------------------------------------------------------------
 
-    private void handleControlResponse(@Nonnull final YoutubeSabrResponse result)
+    private void handleControlResponse(@NonNull final YoutubeSabrResponse result)
             throws IOException, ExtractionException {
         final YoutubeSabrResponse decoded = result;
         if (decoded.isAttestationPending() && decoded.isNoMediaResponse()) {
@@ -415,7 +415,7 @@ public final class YoutubeSabrSession {
         return true;
     }
 
-    private synchronized void applyReload(@Nonnull final YoutubeSabrInfo fresh) {
+    private synchronized void applyReload(@NonNull final YoutubeSabrInfo fresh) {
         info = fresh;
         serverAbrStreamingUrl = fresh.getServerAbrStreamingUrl();
         updateHostCandidates(serverAbrStreamingUrl);
@@ -429,7 +429,7 @@ public final class YoutubeSabrSession {
         }
     }
 
-    private void ingestControl(@Nonnull final YoutubeSabrResponse response) {
+    private void ingestControl(@NonNull final YoutubeSabrResponse response) {
         final byte[] nextRequestPolicy = response.getNextRequestPolicy();
         if (nextRequestPolicy != null) {
             ingestNextRequestPolicy(nextRequestPolicy);
@@ -451,7 +451,7 @@ public final class YoutubeSabrSession {
         }
     }
 
-    private void ingestNextRequestPolicy(@Nonnull final byte[] data) {
+    private void ingestNextRequestPolicy(@NonNull final byte[] data) {
         try {
             for (final SabrProto.Field field : SabrProto.readFields(data)) {
                 if (field.getNumber() == 7) {
@@ -463,7 +463,7 @@ public final class YoutubeSabrSession {
         }
     }
 
-    private void ingestLiveMetadata(@Nonnull final byte[] data) {
+    private void ingestLiveMetadata(@NonNull final byte[] data) {
         boolean postLiveDvr = false;
         long liveHeadSequenceNumber = -1;
         long liveHeadTimeMs = -1;
@@ -522,11 +522,11 @@ public final class YoutubeSabrSession {
         return itag + ":" + lastModified + ":" + (xtags == null ? "" : xtags);
     }
 
-    private static String formatKey(@Nonnull final YoutubeSabrInfo.Format format) {
+    private static String formatKey(@NonNull final YoutubeSabrInfo.Format format) {
         return formatKey(format.getItag(), format.getLastModified(), format.getXtags());
     }
 
-    private void ingestContextUpdate(@Nonnull final byte[] data) {
+    private void ingestContextUpdate(@NonNull final byte[] data) {
         int type = -1;
         byte[] value = null;
         boolean sendByDefault = false;
@@ -554,7 +554,7 @@ public final class YoutubeSabrSession {
         }
     }
 
-    private void ingestContextSendingPolicy(@Nonnull final byte[] data) {
+    private void ingestContextSendingPolicy(@NonNull final byte[] data) {
         try {
             for (final SabrProto.Field field : SabrProto.readFields(data)) {
                 final List<Long> values = field.getWireType() == SabrProto.WIRE_VARINT
@@ -585,7 +585,7 @@ public final class YoutubeSabrSession {
         playbackCookie = null;
     }
 
-    @Nonnull
+    @NonNull
     Map<Integer, byte[]> getActiveSabrContexts() {
         final Map<Integer, byte[]> active = new LinkedHashMap<>();
         for (final Integer type : activeSabrContextTypes) {
@@ -595,7 +595,7 @@ public final class YoutubeSabrSession {
         return active;
     }
 
-    @Nonnull
+    @NonNull
     Collection<Integer> getUnsentSabrContextTypes() {
         final List<Integer> unsent = new ArrayList<>();
         for (final Integer type : sabrContexts.keySet()) {
@@ -638,7 +638,7 @@ public final class YoutubeSabrSession {
      * Last sequence of {@code format} in the DVR window, or the live head when the response did
      * not carry format initialization metadata yet.
      */
-    public long getLiveEndSegmentNumber(@Nonnull final YoutubeSabrInfo.Format format) {
+    public long getLiveEndSegmentNumber(@NonNull final YoutubeSabrInfo.Format format) {
         final SabrFormatInitializationMetadata metadata =
                 liveFormatMetadata.get(formatKey(format));
         if (metadata != null && metadata.getEndSegmentNumber() > 0) {
@@ -648,7 +648,7 @@ public final class YoutubeSabrSession {
     }
 
     /** Absolute end time of {@code format}, or the live head time when unknown. */
-    public long getLiveEndTimeMs(@Nonnull final YoutubeSabrInfo.Format format) {
+    public long getLiveEndTimeMs(@NonNull final YoutubeSabrInfo.Format format) {
         final SabrFormatInitializationMetadata metadata =
                 liveFormatMetadata.get(formatKey(format));
         if (metadata != null && metadata.getEndTimeMs() > 0) {
@@ -658,7 +658,7 @@ public final class YoutubeSabrSession {
     }
 
     /** Duration of one sequence of {@code format}, or -1 when no duration is known yet. */
-    public long getLiveSegmentDurationMs(@Nonnull final YoutubeSabrInfo.Format format) {
+    public long getLiveSegmentDurationMs(@NonNull final YoutubeSabrInfo.Format format) {
         final SabrFormatInitializationMetadata metadata =
                 liveFormatMetadata.get(formatKey(format));
         if (metadata != null && metadata.getDurationUnits() > 0
@@ -683,7 +683,7 @@ public final class YoutubeSabrSession {
      * First sequence of {@code format} retained by the DVR window, or -1 when the window is not
      * known yet. The out-of-window part of a long broadcast is dropped by the player.
      */
-    public long getLiveStartSegmentNumber(@Nonnull final YoutubeSabrInfo.Format format) {
+    public long getLiveStartSegmentNumber(@NonNull final YoutubeSabrInfo.Format format) {
         final long endSegment = getLiveEndSegmentNumber(format);
         if (endSegment < 0) {
             return -1;
@@ -740,8 +740,8 @@ public final class YoutubeSabrSession {
                 ? sample : (bandwidthEstimate * 3 + sample) / 4;
     }
 
-    private boolean matchesFormat(@Nonnull final YoutubeSabrInfo.Format format,
-                                  @Nonnull final SabrMediaSegment segment) {
+    private boolean matchesFormat(@NonNull final YoutubeSabrInfo.Format format,
+                                  @NonNull final SabrMediaSegment segment) {
         if (segment.getHeader().getItag() != format.getItag()) return false;
         final String headerXtags = segment.getHeader().getXtags();
         if (headerXtags != null) return Objects.equals(headerXtags, format.getXtags());
@@ -757,7 +757,7 @@ public final class YoutubeSabrSession {
     // -------------------------------------------------------------------------
 
     private boolean recoverFromStreamingMediaException(
-            @Nonnull final SabrRecoverableException error)
+            @NonNull final SabrRecoverableException error)
             throws IOException, ExtractionException {
         addDiagnosticEvent("streaming_integrity_recoverable type="
                 + error.getClass().getSimpleName() + " message=" + error.getMessage());
@@ -771,7 +771,7 @@ public final class YoutubeSabrSession {
     }
 
     private static boolean isRecoverableIncompleteMediaResponse(
-            @Nonnull final List<String> integrityIssues) {
+            @NonNull final List<String> integrityIssues) {
         if (integrityIssues.isEmpty()) {
             return false;
         }
@@ -793,11 +793,11 @@ public final class YoutubeSabrSession {
 
     private final YoutubeSabrSessionDiagnostics diagnostics = new YoutubeSabrSessionDiagnostics();
 
-    public synchronized void addDiagnosticEvent(@Nonnull final String event) {
+    public synchronized void addDiagnosticEvent(@NonNull final String event) {
         diagnostics.addEvent(event);
     }
 
-    @Nonnull
+    @NonNull
     public synchronized String getDiagnosticTrace() {
         return diagnostics.getTrace();
     }
@@ -833,7 +833,7 @@ public final class YoutubeSabrSession {
         return diagnostics.getMaxStreamProtectionStatus();
     }
 
-    @Nonnull
+    @NonNull
     public String getMemoryDiagnosticSummary() {
         return diagnostics.getMemorySummary(requestNumber);
     }
@@ -842,13 +842,13 @@ public final class YoutubeSabrSession {
         diagnostics.setTraceEnabled(traceEnabled);
     }
 
-    @Nonnull
+    @NonNull
     public TraceSnapshot getTraceSnapshot() {
         return diagnostics.snapshot(requestNumber);
     }
 
-    @Nonnull
-    private static String summarizeSegments(@Nonnull final List<SabrMediaSegment> segments) {
+    @NonNull
+    private static String summarizeSegments(@NonNull final List<SabrMediaSegment> segments) {
         if (segments.isEmpty()) {
             return "[]";
         }
@@ -872,16 +872,16 @@ public final class YoutubeSabrSession {
         private final long umpOverheadBytes;
         private final long discardedBytes;
         private final int requestNumber;
-        @Nonnull private final List<String> segments;
-        @Nonnull private final List<String> discards;
-        @Nonnull private final List<String> responses;
+        @NonNull private final List<String> segments;
+        @NonNull private final List<String> discards;
+        @NonNull private final List<String> responses;
 
         TraceSnapshot(final long responseBytes, final long mediaPayloadBytes,
                       final long controlPayloadBytes, final long umpOverheadBytes,
                       final long discardedBytes, final int requestNumber,
-                      @Nonnull final List<String> segments,
-                      @Nonnull final List<String> discards,
-                      @Nonnull final List<String> responses) {
+                      @NonNull final List<String> segments,
+                      @NonNull final List<String> discards,
+                      @NonNull final List<String> responses) {
             this.responseBytes = responseBytes;
             this.mediaPayloadBytes = mediaPayloadBytes;
             this.controlPayloadBytes = controlPayloadBytes;
@@ -899,8 +899,8 @@ public final class YoutubeSabrSession {
         public long getUmpOverheadBytes() { return umpOverheadBytes; }
         public long getDiscardedBytes() { return discardedBytes; }
         public int getRequestNumber() { return requestNumber; }
-        @Nonnull public List<String> getSegments() { return segments; }
-        @Nonnull public List<String> getDiscards() { return discards; }
-        @Nonnull public List<String> getResponses() { return responses; }
+        @NonNull public List<String> getSegments() { return segments; }
+        @NonNull public List<String> getDiscards() { return discards; }
+        @NonNull public List<String> getResponses() { return responses; }
     }
 }

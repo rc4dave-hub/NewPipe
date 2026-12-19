@@ -4,7 +4,7 @@ import org.schabi.newpipe.extractor.services.youtube.sabr.YoutubeSabrInfo;
 import org.schabi.newpipe.extractor.services.youtube.sabr.exception.SabrProtocolException;
 import org.schabi.newpipe.extractor.services.youtube.sabr.generated.SabrFormatInitializationMetadata;
 
-import javax.annotation.Nonnull;
+import androidx.annotation.NonNull;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -20,9 +20,9 @@ public final class SabrWebmSegmentIndexParser {
     private SabrWebmSegmentIndexParser() {
     }
 
-    @Nonnull
-    public static SabrSegmentIndex parse(@Nonnull final byte[] initData,
-                                  @Nonnull final SabrFormatInitializationMetadata metadata)
+    @NonNull
+    public static SabrSegmentIndex parse(@NonNull final byte[] initData,
+                                  @NonNull final SabrFormatInitializationMetadata metadata)
             throws SabrProtocolException {
         return parse(initData, metadata, metadata.getDurationUnits() > 0
                 && metadata.getDurationTimescale() > 0
@@ -30,15 +30,15 @@ public final class SabrWebmSegmentIndexParser {
                 : -1);
     }
 
-    @Nonnull
-    public static SabrSegmentIndex parse(@Nonnull final byte[] initData,
-                                  @Nonnull final YoutubeSabrInfo.Format format)
+    @NonNull
+    public static SabrSegmentIndex parse(@NonNull final byte[] initData,
+                                  @NonNull final YoutubeSabrInfo.Format format)
             throws SabrProtocolException {
         return parse(initData, null, format.getApproxDurationMs());
     }
 
-    @Nonnull
-    private static SabrSegmentIndex parse(@Nonnull final byte[] initData,
+    @NonNull
+    private static SabrSegmentIndex parse(@NonNull final byte[] initData,
                                           final SabrFormatInitializationMetadata metadata,
                                           final long totalDurationMs)
             throws SabrProtocolException {
@@ -72,8 +72,8 @@ public final class SabrWebmSegmentIndexParser {
         return new SabrSegmentIndex(entries);
     }
 
-    private static long readTimecodeScale(@Nonnull final byte[] data,
-                                          @Nonnull final Element segment)
+    private static long readTimecodeScale(@NonNull final byte[] data,
+                                          @NonNull final Element segment)
             throws SabrProtocolException {
         final Element info = findElement(data, segment.contentStart, segment.contentEnd, INFO_ID);
         int offset = info.contentStart;
@@ -88,9 +88,9 @@ public final class SabrWebmSegmentIndexParser {
         return DEFAULT_TIMECODE_SCALE_NANOS;
     }
 
-    @Nonnull
-    private static List<Long> readCueTimes(@Nonnull final byte[] data,
-                                           @Nonnull final Element cues,
+    @NonNull
+    private static List<Long> readCueTimes(@NonNull final byte[] data,
+                                           @NonNull final Element cues,
                                            final long timecodeScaleNanos)
             throws SabrProtocolException {
         final List<Long> cueTimes = new ArrayList<>();
@@ -108,8 +108,8 @@ public final class SabrWebmSegmentIndexParser {
         return cueTimes;
     }
 
-    private static long readCueTime(@Nonnull final byte[] data,
-                                    @Nonnull final Element cuePoint)
+    private static long readCueTime(@NonNull final byte[] data,
+                                    @NonNull final Element cuePoint)
             throws SabrProtocolException {
         int offset = cuePoint.contentStart;
         while (offset < cuePoint.contentEnd) {
@@ -123,8 +123,8 @@ public final class SabrWebmSegmentIndexParser {
         return -1;
     }
 
-    @Nonnull
-    private static Element findElement(@Nonnull final byte[] data,
+    @NonNull
+    private static Element findElement(@NonNull final byte[] data,
                                        final int start,
                                        final int end,
                                        final long id) throws SabrProtocolException {
@@ -139,8 +139,8 @@ public final class SabrWebmSegmentIndexParser {
         throw new SabrProtocolException("WebM element not found: " + Long.toHexString(id));
     }
 
-    @Nonnull
-    private static Element readElement(@Nonnull final byte[] data,
+    @NonNull
+    private static Element readElement(@NonNull final byte[] data,
                                        final int offset,
                                        final int containerEnd) throws SabrProtocolException {
         final Varint id = readElementId(data, offset, containerEnd);
@@ -160,8 +160,8 @@ public final class SabrWebmSegmentIndexParser {
         return new Element(id.value, contentStart, contentEnd);
     }
 
-    @Nonnull
-    private static Varint readElementId(@Nonnull final byte[] data,
+    @NonNull
+    private static Varint readElementId(@NonNull final byte[] data,
                                         final int offset,
                                         final int end) throws SabrProtocolException {
         final int length = readVintLength(data, offset, end);
@@ -172,8 +172,8 @@ public final class SabrWebmSegmentIndexParser {
         return new Varint(value, length, false);
     }
 
-    @Nonnull
-    private static Varint readElementSize(@Nonnull final byte[] data,
+    @NonNull
+    private static Varint readElementSize(@NonNull final byte[] data,
                                           final int offset,
                                           final int end) throws SabrProtocolException {
         final int length = readVintLength(data, offset, end);
@@ -185,7 +185,7 @@ public final class SabrWebmSegmentIndexParser {
         return new Varint(value, length, value == unknownValue);
     }
 
-    private static int readVintLength(@Nonnull final byte[] data,
+    private static int readVintLength(@NonNull final byte[] data,
                                       final int offset,
                                       final int end) throws SabrProtocolException {
         if (offset >= end) {
@@ -219,7 +219,7 @@ public final class SabrWebmSegmentIndexParser {
         return (int) inclusiveEnd + 1;
     }
 
-    private static long readUnsignedInteger(@Nonnull final byte[] data,
+    private static long readUnsignedInteger(@NonNull final byte[] data,
                                             final int offset,
                                             final int length) throws SabrProtocolException {
         if (length <= 0 || length > 8 || offset < 0 || offset + length > data.length) {

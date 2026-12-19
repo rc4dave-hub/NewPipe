@@ -2,8 +2,8 @@ package org.schabi.newpipe.extractor.services.youtube.sabr;
 
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
 
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import java.io.IOException;
 
 /**
@@ -23,6 +23,6 @@ public interface SabrInfoReloader {
      *     when the reload could not be performed
      */
     @Nullable
-    YoutubeSabrInfo reload(@Nonnull String videoId, @Nonnull String reloadToken)
+    YoutubeSabrInfo reload(@NonNull String videoId, @NonNull String reloadToken)
             throws IOException, ExtractionException;
 }

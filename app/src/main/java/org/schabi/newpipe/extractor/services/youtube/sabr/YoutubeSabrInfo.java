@@ -2,8 +2,8 @@ package org.schabi.newpipe.extractor.services.youtube.sabr;
 
 import org.schabi.newpipe.extractor.services.youtube.ItagItem;
 
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import java.io.Serializable;
 import java.util.Collections;
 import java.util.List;
@@ -11,11 +11,11 @@ import java.util.List;
 public final class YoutubeSabrInfo implements Serializable {
     private static final long serialVersionUID = 3L;
 
-    @Nonnull
+    @NonNull
     private final String videoId;
-    @Nonnull
+    @NonNull
     private final String cpn;
-    @Nonnull
+    @NonNull
     private final String clientVersion;
     @Nullable
     private final String visitorData;
@@ -25,41 +25,41 @@ public final class YoutubeSabrInfo implements Serializable {
     private final String videoPlaybackUstreamerConfig;
     @Nullable
     private final byte[] poToken;
-    @Nonnull
+    @NonNull
     private final List<Format> formats;
     /** Missing in missions serialized before it existed, which then read as not post-live. */
     private final boolean postLive;
 
-    public YoutubeSabrInfo(@Nonnull final String videoId,
-                    @Nonnull final String cpn,
-                    @Nonnull final String clientVersion,
+    public YoutubeSabrInfo(@NonNull final String videoId,
+                    @NonNull final String cpn,
+                    @NonNull final String clientVersion,
                     @Nullable final String visitorData,
                     @Nullable final String serverAbrStreamingUrl,
                     @Nullable final String videoPlaybackUstreamerConfig,
-                    @Nonnull final List<Format> formats) {
+                    @NonNull final List<Format> formats) {
         this(videoId, cpn, clientVersion, visitorData, serverAbrStreamingUrl,
                 videoPlaybackUstreamerConfig, formats, null);
     }
 
-    public YoutubeSabrInfo(@Nonnull final String videoId,
-                    @Nonnull final String cpn,
-                    @Nonnull final String clientVersion,
+    public YoutubeSabrInfo(@NonNull final String videoId,
+                    @NonNull final String cpn,
+                    @NonNull final String clientVersion,
                     @Nullable final String visitorData,
                     @Nullable final String serverAbrStreamingUrl,
                     @Nullable final String videoPlaybackUstreamerConfig,
-                    @Nonnull final List<Format> formats,
+                    @NonNull final List<Format> formats,
                     @Nullable final byte[] poToken) {
         this(videoId, cpn, clientVersion, visitorData, serverAbrStreamingUrl,
                 videoPlaybackUstreamerConfig, formats, poToken, false);
     }
 
-    public YoutubeSabrInfo(@Nonnull final String videoId,
-                    @Nonnull final String cpn,
-                    @Nonnull final String clientVersion,
+    public YoutubeSabrInfo(@NonNull final String videoId,
+                    @NonNull final String cpn,
+                    @NonNull final String clientVersion,
                     @Nullable final String visitorData,
                     @Nullable final String serverAbrStreamingUrl,
                     @Nullable final String videoPlaybackUstreamerConfig,
-                    @Nonnull final List<Format> formats,
+                    @NonNull final List<Format> formats,
                     @Nullable final byte[] poToken,
                     final boolean postLive) {
         this.videoId = videoId;
@@ -82,17 +82,17 @@ public final class YoutubeSabrInfo implements Serializable {
         return postLive;
     }
 
-    @Nonnull
+    @NonNull
     public String getVideoId() {
         return videoId;
     }
 
-    @Nonnull
+    @NonNull
     public String getCpn() {
         return cpn;
     }
 
-    @Nonnull
+    @NonNull
     public String getClientVersion() {
         return clientVersion;
     }
@@ -117,7 +117,7 @@ public final class YoutubeSabrInfo implements Serializable {
         return poToken == null ? null : poToken.clone();
     }
 
-    @Nonnull
+    @NonNull
     public List<Format> getFormats() {
         return Collections.unmodifiableList(formats);
     }
@@ -125,7 +125,7 @@ public final class YoutubeSabrInfo implements Serializable {
     public static final class Format implements Serializable {
         private static final long serialVersionUID = 1L;
 
-        @Nonnull
+        @NonNull
         private final ItagItem parsedFormat;
         private final long lastModified;
         @Nullable
@@ -142,7 +142,7 @@ public final class YoutubeSabrInfo implements Serializable {
         private final long initRangeStart;
         private final long initRangeEnd;
 
-        private Format(@Nonnull final ItagItem parsedFormat,
+        private Format(@NonNull final ItagItem parsedFormat,
                        final long lastModified,
                        @Nullable final String xtags,
                        @Nullable final String mimeType,
@@ -164,9 +164,9 @@ public final class YoutubeSabrInfo implements Serializable {
             this.initRangeEnd = initRangeEnd;
         }
 
-        @Nonnull
+        @NonNull
         public static Format fromParsedFormat(
-                @Nonnull final ItagItem parsedFormat,
+                @NonNull final ItagItem parsedFormat,
                 final long lastModified,
                 @Nullable final String xtags,
                 @Nullable final String mimeType,
@@ -193,7 +193,7 @@ public final class YoutubeSabrInfo implements Serializable {
             return parsedFormat.id;
         }
 
-        @Nonnull
+        @NonNull
         public ItagItem toItagItem() {
             return new ItagItem(parsedFormat);
         }

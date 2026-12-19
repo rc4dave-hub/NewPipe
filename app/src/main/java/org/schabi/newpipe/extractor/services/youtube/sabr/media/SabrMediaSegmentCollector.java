@@ -9,8 +9,8 @@ import org.schabi.newpipe.extractor.services.youtube.sabr.protocol.UmpReader;
 
 import org.brotli.dec.BrotliInputStream;
 
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -30,8 +30,8 @@ public final class SabrMediaSegmentCollector {
     private SabrMediaSegmentCollector() {
     }
 
-    @Nonnull
-    public static List<SabrMediaSegment> collect(@Nonnull final YoutubeSabrResponse response)
+    @NonNull
+    public static List<SabrMediaSegment> collect(@NonNull final YoutubeSabrResponse response)
             throws SabrProtocolException {
         final List<SabrMediaSegment> segments = new ArrayList<>();
         final Map<Integer, OpenSegment> openSegments = new HashMap<>();
@@ -83,7 +83,7 @@ public final class SabrMediaSegmentCollector {
         }
 
         @Nullable
-        public SabrMediaSegment onMediaHeader(@Nonnull final byte[] partData)
+        public SabrMediaSegment onMediaHeader(@NonNull final byte[] partData)
                 throws SabrProtocolException {
             final SabrMediaHeader header = SabrMediaHeader.decode(partData);
             final OpenSegment current = new OpenSegment(header, spoolDirectory);
@@ -94,7 +94,7 @@ public final class SabrMediaSegmentCollector {
             return current.getProgressiveSegment();
         }
 
-        public void onMedia(@Nonnull final byte[] partData) throws SabrProtocolException {
+        public void onMedia(@NonNull final byte[] partData) throws SabrProtocolException {
             if (partData.length > 0) {
                 final OpenSegment openSegment = openSegments.get(partData[0] & 0xff);
                 if (openSegment != null) {
@@ -104,7 +104,7 @@ public final class SabrMediaSegmentCollector {
         }
 
         public void onMedia(final int headerId,
-                            @Nonnull final InputStream input,
+                            @NonNull final InputStream input,
                             final int count) throws SabrProtocolException {
             final OpenSegment openSegment = openSegments.get(headerId);
             if (openSegment != null) {
@@ -115,7 +115,7 @@ public final class SabrMediaSegmentCollector {
         }
 
         @Nullable
-        public SabrMediaSegment onMediaEnd(@Nonnull final byte[] partData)
+        public SabrMediaSegment onMediaEnd(@NonNull final byte[] partData)
                 throws SabrProtocolException {
             if (partData.length > 0) {
                 final OpenSegment openSegment = openSegments.remove(partData[0] & 0xff);
@@ -140,7 +140,7 @@ public final class SabrMediaSegmentCollector {
     }
 
     private static final class OpenSegment {
-        @Nonnull
+        @NonNull
         private final SabrMediaHeader header;
         @Nullable
         private final byte[] fixedData;
@@ -155,11 +155,11 @@ public final class SabrMediaSegmentCollector {
         private int length;
         private boolean fileOutputClosed;
 
-        private OpenSegment(@Nonnull final SabrMediaHeader header) throws SabrProtocolException {
+        private OpenSegment(@NonNull final SabrMediaHeader header) throws SabrProtocolException {
             this(header, null);
         }
 
-        private OpenSegment(@Nonnull final SabrMediaHeader header,
+        private OpenSegment(@NonNull final SabrMediaHeader header,
                             @Nullable final File spoolDirectory) throws SabrProtocolException {
             this.header = header;
             final long contentLength = header.getContentLength();
@@ -210,7 +210,7 @@ public final class SabrMediaSegmentCollector {
             return progressiveSegment;
         }
 
-        private void write(@Nonnull final byte[] bytes, final int offset, final int count)
+        private void write(@NonNull final byte[] bytes, final int offset, final int count)
                 throws SabrProtocolException {
             if (count <= 0) {
                 return;
@@ -244,7 +244,7 @@ public final class SabrMediaSegmentCollector {
             }
         }
 
-        private void write(@Nonnull final InputStream input, final int count)
+        private void write(@NonNull final InputStream input, final int count)
                 throws SabrProtocolException {
             if (count <= 0) {
                 return;
@@ -299,7 +299,7 @@ public final class SabrMediaSegmentCollector {
             }
         }
 
-        @Nonnull
+        @NonNull
         private SabrMediaSegment toSegment() throws SabrProtocolException {
             if (fileOutput != null) {
                 closeFileOutput();
@@ -350,7 +350,7 @@ public final class SabrMediaSegmentCollector {
                     > header.getContentLength();
         }
 
-        @Nonnull
+        @NonNull
         private SabrRecoverableException lengthOverflowException(final int count) {
             return new SabrRecoverableException("SABR media length overflow: headerId="
                     + header.getHeaderId()
@@ -385,9 +385,9 @@ public final class SabrMediaSegmentCollector {
             }
         }
 
-        @Nonnull
-        private static byte[] maybeDecompress(@Nonnull final SabrMediaHeader header,
-                                              @Nonnull final byte[] bytes)
+        @NonNull
+        private static byte[] maybeDecompress(@NonNull final SabrMediaHeader header,
+                                              @NonNull final byte[] bytes)
                 throws SabrProtocolException {
             final int compressionAlgorithm = header.getCompressionAlgorithm();
             if (compressionAlgorithm <= 0) {
@@ -403,8 +403,8 @@ public final class SabrMediaSegmentCollector {
                     + compressionAlgorithm);
         }
 
-        @Nonnull
-        private static byte[] gunzip(@Nonnull final byte[] bytes) throws SabrProtocolException {
+        @NonNull
+        private static byte[] gunzip(@NonNull final byte[] bytes) throws SabrProtocolException {
             try (GZIPInputStream input = new GZIPInputStream(new ByteArrayInputStream(bytes));
                  ByteArrayOutputStream output = new ByteArrayOutputStream()) {
                 final byte[] buffer = new byte[8192];
@@ -419,8 +419,8 @@ public final class SabrMediaSegmentCollector {
             }
         }
 
-        @Nonnull
-        private static byte[] brotli(@Nonnull final byte[] bytes) throws SabrProtocolException {
+        @NonNull
+        private static byte[] brotli(@NonNull final byte[] bytes) throws SabrProtocolException {
             try (BrotliInputStream input = new BrotliInputStream(new ByteArrayInputStream(bytes));
                  ByteArrayOutputStream output = new ByteArrayOutputStream()) {
                 final byte[] buffer = new byte[8192];
@@ -436,8 +436,8 @@ public final class SabrMediaSegmentCollector {
         }
     }
 
-    private static void readFully(@Nonnull final InputStream input,
-                                  @Nonnull final byte[] target,
+    private static void readFully(@NonNull final InputStream input,
+                                  @NonNull final byte[] target,
                                   final int offset,
                                   final int count) throws SabrProtocolException {
         int current = offset;
@@ -457,7 +457,7 @@ public final class SabrMediaSegmentCollector {
         }
     }
 
-    private static void drain(@Nonnull final InputStream input, final int count)
+    private static void drain(@NonNull final InputStream input, final int count)
             throws SabrProtocolException {
         final byte[] buffer = new byte[8192];
         int remaining = count;

@@ -11,7 +11,8 @@ public final class YoutubeSabrConstants {
                     + "(KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1,gzip(gfe)";
     public static final String MWEB_CLIENT_NAME = "MWEB";
     public static final String MWEB_CLIENT_ID = "2";
-    public static final String FALLBACK_CLIENT_VERSION = "2.20250122.04.00";
+    public static final String MWEB_ORIGIN = "https://m.youtube.com";
+    public static final String FALLBACK_CLIENT_VERSION = "2.20261218.00.00";
 
     private YoutubeSabrConstants() {
     }

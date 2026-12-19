@@ -3,11 +3,11 @@ package org.schabi.newpipe.extractor.services.youtube.sabr.generated;
 import org.schabi.newpipe.extractor.services.youtube.sabr.exception.SabrProtocolException;
 import org.schabi.newpipe.extractor.services.youtube.sabr.protocol.SabrProto;
 
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 public final class SabrFormatInitializationMetadata {
-    @Nonnull
+    @NonNull
     private final byte[] rawSummaryBytes;
     @Nullable
     private final String videoId;
@@ -28,7 +28,7 @@ public final class SabrFormatInitializationMetadata {
     private final long durationTimescale;
 
     private SabrFormatInitializationMetadata(@Nullable final String videoId,
-                                             @Nonnull final byte[] rawSummaryBytes,
+                                             @NonNull final byte[] rawSummaryBytes,
                                              final int itag,
                                              final long lastModified,
                                              @Nullable final String xtags,
@@ -59,7 +59,7 @@ public final class SabrFormatInitializationMetadata {
         this.durationTimescale = durationTimescale;
     }
 
-    @Nonnull
+    @NonNull
     public static SabrFormatInitializationMetadata normalized(
             @Nullable final String videoId, final int itag, final long lastModified,
             @Nullable final String xtags, final long endTimeMs, final long endSegmentNumber,
@@ -75,8 +75,8 @@ public final class SabrFormatInitializationMetadata {
                 indexRangeStart, indexRangeEnd, field8, durationUnits, durationTimescale);
     }
 
-    @Nonnull
-    public static SabrFormatInitializationMetadata decode(@Nonnull final byte[] data)
+    @NonNull
+    public static SabrFormatInitializationMetadata decode(@NonNull final byte[] data)
             throws SabrProtocolException {
         String videoId = null;
         int itag = -1;
@@ -147,8 +147,8 @@ public final class SabrFormatInitializationMetadata {
                 indexRangeStart, indexRangeEnd, field8, durationUnits, durationTimescale);
     }
 
-    @Nonnull
-    private static Range decodeRange(@Nonnull final byte[] data) throws SabrProtocolException {
+    @NonNull
+    private static Range decodeRange(@NonNull final byte[] data) throws SabrProtocolException {
         long start = -1;
         long end = -1;
         for (final SabrProto.Field field : SabrProto.readFields(data)) {
@@ -222,7 +222,7 @@ public final class SabrFormatInitializationMetadata {
         return field8;
     }
 
-    @Nonnull
+    @NonNull
     public String summarize() {
         String unknown = "unknown-error";
         try {

@@ -3,8 +3,8 @@ package org.schabi.newpipe.extractor.services.youtube.sabr.protocol;
 import org.schabi.newpipe.extractor.services.youtube.sabr.YoutubeSabrInfo;
 import org.schabi.newpipe.extractor.services.youtube.sabr.exception.SabrProtocolException;
 
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -25,8 +25,8 @@ public final class SabrProto {
     private SabrProto() {
     }
 
-    @Nonnull
-    public static List<Field> readFields(@Nonnull final byte[] data) throws SabrProtocolException {
+    @NonNull
+    public static List<Field> readFields(@NonNull final byte[] data) throws SabrProtocolException {
         final Cursor cursor = new Cursor(data);
         final List<Field> fields = new ArrayList<>();
         while (!cursor.isDone()) {
@@ -58,8 +58,8 @@ public final class SabrProto {
         return fields;
     }
 
-    @Nonnull
-    public static byte[] formatId(@Nonnull final YoutubeSabrInfo.Format format) {
+    @NonNull
+    public static byte[] formatId(@NonNull final YoutubeSabrInfo.Format format) {
         final Writer writer = new Writer();
         writer.writeInt32(1, format.getItag());
         if (format.getLastModified() > 0) {
@@ -69,13 +69,13 @@ public final class SabrProto {
         return writer.toByteArray();
     }
 
-    @Nonnull
-    public static String asString(@Nonnull final byte[] data) {
+    @NonNull
+    public static String asString(@NonNull final byte[] data) {
         return new String(data, StandardCharsets.UTF_8);
     }
 
-    @Nonnull
-    public static List<Long> readPackedVarints(@Nonnull final byte[] data)
+    @NonNull
+    public static List<Long> readPackedVarints(@NonNull final byte[] data)
             throws SabrProtocolException {
         final Cursor cursor = new Cursor(data);
         final List<Long> values = new ArrayList<>();
@@ -85,7 +85,7 @@ public final class SabrProto {
         return values;
     }
 
-    public static int asFixed32LittleEndian(@Nonnull final byte[] data)
+    public static int asFixed32LittleEndian(@NonNull final byte[] data)
             throws SabrProtocolException {
         if (data.length != 4) {
             throw new SabrProtocolException("Expected fixed32 length 4, got " + data.length);
@@ -96,21 +96,21 @@ public final class SabrProto {
                 | ((data[3] & 0xff) << 24);
     }
 
-    @Nonnull
-    public static String summarizeFields(@Nonnull final byte[] data) throws SabrProtocolException {
+    @NonNull
+    public static String summarizeFields(@NonNull final byte[] data) throws SabrProtocolException {
         return summarizeFields(data, new int[0]);
     }
 
-    @Nonnull
-    public static String summarizeUnknownFields(@Nonnull final byte[] data,
+    @NonNull
+    public static String summarizeUnknownFields(@NonNull final byte[] data,
                                          final int... knownFieldNumbers)
             throws SabrProtocolException {
         return summarizeFields(data, knownFieldNumbers);
     }
 
-    @Nonnull
-    private static String summarizeFields(@Nonnull final byte[] data,
-                                          @Nonnull final int[] skippedFieldNumbers)
+    @NonNull
+    private static String summarizeFields(@NonNull final byte[] data,
+                                          @NonNull final int[] skippedFieldNumbers)
             throws SabrProtocolException {
         final Map<String, Integer> fields = new LinkedHashMap<>();
         for (final Field field : readFields(data)) {
@@ -138,8 +138,8 @@ public final class SabrProto {
         return builder.toString();
     }
 
-    @Nonnull
-    private static String summarizeField(@Nonnull final Field field) throws SabrProtocolException {
+    @NonNull
+    private static String summarizeField(@NonNull final Field field) throws SabrProtocolException {
         final StringBuilder builder = new StringBuilder();
         builder.append(field.getNumber()).append('=');
         if (field.getWireType() == WIRE_VARINT) {
@@ -150,7 +150,7 @@ public final class SabrProto {
         return builder.toString();
     }
 
-    private static boolean contains(@Nonnull final int[] values, final int value) {
+    private static boolean contains(@NonNull final int[] values, final int value) {
         for (final int current : values) {
             if (current == value) {
                 return true;
@@ -176,13 +176,13 @@ public final class SabrProto {
             this.bytes = bytes;
         }
 
-        @Nonnull
+        @NonNull
         static Field varint(final int number, final long value) {
             return new Field(number, WIRE_VARINT, value, null);
         }
 
-        @Nonnull
-        static Field bytes(final int number, final int wireType, @Nonnull final byte[] value) {
+        @NonNull
+        static Field bytes(final int number, final int wireType, @NonNull final byte[] value) {
             return new Field(number, wireType, 0, value);
         }
 
@@ -198,7 +198,7 @@ public final class SabrProto {
             return varint;
         }
 
-        @Nonnull
+        @NonNull
         public byte[] getBytes() throws SabrProtocolException {
             if (bytes == null) {
                 throw new SabrProtocolException("Field " + number + " is not length-delimited");
@@ -206,7 +206,7 @@ public final class SabrProto {
             return bytes;
         }
 
-        @Nonnull
+        @NonNull
         public String getString() throws SabrProtocolException {
             return asString(getBytes());
         }
@@ -242,7 +242,7 @@ public final class SabrProto {
             }
         }
 
-        public void writeBytes(final int fieldNumber, @Nonnull final byte[] bytes) {
+        public void writeBytes(final int fieldNumber, @NonNull final byte[] bytes) {
             writeTag(fieldNumber, WIRE_LENGTH_DELIMITED);
             writeVarint(bytes.length);
             writeRaw(bytes);
@@ -254,11 +254,11 @@ public final class SabrProto {
             }
         }
 
-        public void writeMessage(final int fieldNumber, @Nonnull final byte[] bytes) {
+        public void writeMessage(final int fieldNumber, @NonNull final byte[] bytes) {
             writeBytes(fieldNumber, bytes);
         }
 
-        @Nonnull
+        @NonNull
         public byte[] toByteArray() {
             return output.toByteArray();
         }
@@ -287,7 +287,7 @@ public final class SabrProto {
             output.write((value >> 24) & 0xff);
         }
 
-        private void writeRaw(@Nonnull final byte[] bytes) {
+        private void writeRaw(@NonNull final byte[] bytes) {
             try {
                 output.write(bytes);
             } catch (final IOException e) {
@@ -300,7 +300,7 @@ public final class SabrProto {
         private final byte[] data;
         private int offset;
 
-        private Cursor(@Nonnull final byte[] data) {
+        private Cursor(@NonNull final byte[] data) {
             this.data = data;
         }
 
@@ -325,7 +325,7 @@ public final class SabrProto {
             throw new SabrProtocolException("Protobuf varint is too long");
         }
 
-        @Nonnull
+        @NonNull
         byte[] readBytes(final int length) throws SabrProtocolException {
             if (length < 0 || offset + length > data.length) {
                 throw new SabrProtocolException("Unexpected EOF while reading " + length + " bytes");

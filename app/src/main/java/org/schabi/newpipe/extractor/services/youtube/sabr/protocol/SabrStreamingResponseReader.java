@@ -8,8 +8,8 @@ import org.schabi.newpipe.extractor.services.youtube.sabr.media.SabrMediaSegment
 import org.schabi.newpipe.extractor.services.youtube.sabr.generated.SabrMediaHeader;
 import org.schabi.newpipe.extractor.services.youtube.sabr.protocol.UmpReader.UmpPart;
 
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
@@ -34,15 +34,15 @@ public final class SabrStreamingResponseReader {
     private SabrStreamingResponseReader() {
     }
 
-    @Nonnull
-    public static Result read(@Nonnull final InputStream in)
+    @NonNull
+    public static Result read(@NonNull final InputStream in)
             throws SabrProtocolException, IOException {
         return read(in, null);
     }
 
     @FunctionalInterface
     public interface SegmentConsumer {
-        void accept(@Nonnull SabrMediaSegment segment) throws SabrProtocolException;
+        void accept(@NonNull SabrMediaSegment segment) throws SabrProtocolException;
     }
 
     /**
@@ -50,15 +50,15 @@ public final class SabrStreamingResponseReader {
      * completed segments are not retained by the result, bounding the response reader to one open
      * segment instead of the sum of every segment in the response.
      */
-    @Nonnull
-    public static Result read(@Nonnull final InputStream in,
+    @NonNull
+    public static Result read(@NonNull final InputStream in,
                               final SegmentConsumer segmentConsumer)
             throws SabrProtocolException, IOException {
         return read(in, segmentConsumer, null, null);
     }
 
-    @Nonnull
-    public static Result read(@Nonnull final InputStream in,
+    @NonNull
+    public static Result read(@NonNull final InputStream in,
                               final SegmentConsumer segmentConsumer,
                               @Nullable final SegmentConsumer segmentStartConsumer,
                               @Nullable final File spoolDirectory)
@@ -160,8 +160,8 @@ public final class SabrStreamingResponseReader {
                 maxPartBytes[0], maxMediaPartPayloadBytes[0], maxSegmentBytes[0]);
     }
 
-    @Nonnull
-    private static byte[] readPayloadBytes(@Nonnull final InputStream input, final int size)
+    @NonNull
+    private static byte[] readPayloadBytes(@NonNull final InputStream input, final int size)
             throws IOException {
         final ByteArrayOutputStream output = new ByteArrayOutputStream(size);
         final byte[] buffer = new byte[8192];
@@ -177,7 +177,7 @@ public final class SabrStreamingResponseReader {
         return output.toByteArray();
     }
 
-    private static boolean isMalformedMediaHeader(@Nonnull final byte[] payload) {
+    private static boolean isMalformedMediaHeader(@NonNull final byte[] payload) {
         try {
             SabrMediaHeader.decode(payload);
             return false;
@@ -188,9 +188,9 @@ public final class SabrStreamingResponseReader {
 
     /** The decoded control response plus the segments assembled while streaming. */
     public static final class Result {
-        @Nonnull
+        @NonNull
         private final YoutubeSabrResponse probeResult;
-        @Nonnull
+        @NonNull
         private final List<SabrMediaSegment> segments;
         private final int segmentCount;
         private final long mediaPayloadBytes;
@@ -201,8 +201,8 @@ public final class SabrStreamingResponseReader {
         private final long maxMediaPartPayloadBytes;
         private final long maxSegmentBytes;
 
-        Result(@Nonnull final YoutubeSabrResponse probeResult,
-               @Nonnull final List<SabrMediaSegment> segments,
+        Result(@NonNull final YoutubeSabrResponse probeResult,
+               @NonNull final List<SabrMediaSegment> segments,
                final int segmentCount,
                final long mediaPayloadBytes,
                final long mediaPartPayloadBytes,
@@ -223,12 +223,12 @@ public final class SabrStreamingResponseReader {
             this.maxSegmentBytes = maxSegmentBytes;
         }
 
-        @Nonnull
+        @NonNull
         public YoutubeSabrResponse getProbeResult() {
             return probeResult;
         }
 
-        @Nonnull
+        @NonNull
         public List<SabrMediaSegment> getSegments() {
             return segments;
         }

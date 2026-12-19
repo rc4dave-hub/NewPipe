@@ -1,16 +1,16 @@
 package org.schabi.newpipe.extractor.services.youtube.sabr.media;
 
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 public final class SabrSegmentIndex {
-    @Nonnull
+    @NonNull
     private final List<Entry> entries;
 
-    SabrSegmentIndex(@Nonnull final List<Entry> entries) {
+    SabrSegmentIndex(@NonNull final List<Entry> entries) {
         this.entries = Collections.unmodifiableList(new ArrayList<>(entries));
     }
 

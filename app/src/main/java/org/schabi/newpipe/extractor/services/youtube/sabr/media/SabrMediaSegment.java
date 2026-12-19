@@ -2,8 +2,8 @@ package org.schabi.newpipe.extractor.services.youtube.sabr.media;
 
 import org.schabi.newpipe.extractor.services.youtube.sabr.generated.SabrMediaHeader;
 
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -16,7 +16,7 @@ import java.io.RandomAccessFile;
 public final class SabrMediaSegment {
     private static final int COPY_BUFFER_SIZE = 8192;
 
-    @Nonnull
+    @NonNull
     private final SabrMediaHeader header;
     @Nullable
     private final byte[] data;
@@ -26,7 +26,7 @@ public final class SabrMediaSegment {
     @Nullable
     private final ProgressiveFileState progressiveState;
 
-    SabrMediaSegment(@Nonnull final SabrMediaHeader header, @Nonnull final byte[] data) {
+    SabrMediaSegment(@NonNull final SabrMediaHeader header, @NonNull final byte[] data) {
         this.header = header;
         // No defensive copy: the collector hands over a freshly built array it does not retain.
         // Media segments reach several MB (4K), so cloning here doubled peak memory and caused OOM
@@ -37,8 +37,8 @@ public final class SabrMediaSegment {
         this.progressiveState = null;
     }
 
-    SabrMediaSegment(@Nonnull final SabrMediaHeader header,
-                     @Nonnull final File file,
+    SabrMediaSegment(@NonNull final SabrMediaHeader header,
+                     @NonNull final File file,
                      final int length) {
         this.header = header;
         this.data = null;
@@ -47,10 +47,10 @@ public final class SabrMediaSegment {
         this.progressiveState = null;
     }
 
-    private SabrMediaSegment(@Nonnull final SabrMediaHeader header,
-                             @Nonnull final File file,
+    private SabrMediaSegment(@NonNull final SabrMediaHeader header,
+                             @NonNull final File file,
                              final int length,
-                             @Nonnull final ProgressiveFileState progressiveState) {
+                             @NonNull final ProgressiveFileState progressiveState) {
         this.header = header;
         this.data = null;
         this.file = file;
@@ -58,14 +58,14 @@ public final class SabrMediaSegment {
         this.progressiveState = progressiveState;
     }
 
-    @Nonnull
-    static SabrMediaSegment progressive(@Nonnull final SabrMediaHeader header,
-                                        @Nonnull final File file,
+    @NonNull
+    static SabrMediaSegment progressive(@NonNull final SabrMediaHeader header,
+                                        @NonNull final File file,
                                         final int length) {
         return new SabrMediaSegment(header, file, length, new ProgressiveFileState(length));
     }
 
-    @Nonnull
+    @NonNull
     public SabrMediaHeader getHeader() {
         return header;
     }
@@ -75,7 +75,7 @@ public final class SabrMediaSegment {
      * for legacy callers; playback should use {@link #openStream()} to avoid pulling large media
      * segments back onto the Java heap.
      */
-    @Nonnull
+    @NonNull
     public byte[] getData() {
         if (data != null) {
             return data;
@@ -93,7 +93,7 @@ public final class SabrMediaSegment {
         }
     }
 
-    @Nonnull
+    @NonNull
     public InputStream openStream() throws IOException {
         if (data != null) {
             return new ByteArrayInputStream(data);
@@ -137,7 +137,7 @@ public final class SabrMediaSegment {
         }
     }
 
-    public void failProgressive(@Nonnull final IOException failure) {
+    public void failProgressive(@NonNull final IOException failure) {
         if (progressiveState != null) {
             progressiveState.fail(failure);
         }
@@ -164,37 +164,37 @@ public final class SabrMediaSegment {
         private InternalAccess() {
         }
 
-        @Nonnull
-        public static SabrMediaSegment fromBytes(@Nonnull final SabrMediaHeader header,
-                                                 @Nonnull final byte[] data) {
+        @NonNull
+        public static SabrMediaSegment fromBytes(@NonNull final SabrMediaHeader header,
+                                                 @NonNull final byte[] data) {
             return new SabrMediaSegment(header, data);
         }
 
-        @Nonnull
-        public static SabrMediaSegment fromFile(@Nonnull final SabrMediaHeader header,
-                                                @Nonnull final File file,
+        @NonNull
+        public static SabrMediaSegment fromFile(@NonNull final SabrMediaHeader header,
+                                                @NonNull final File file,
                                                 final int length) {
             return new SabrMediaSegment(header, file, length);
         }
 
-        @Nonnull
-        public static SabrMediaSegment progressive(@Nonnull final SabrMediaHeader header,
-                                                   @Nonnull final File file,
+        @NonNull
+        public static SabrMediaSegment progressive(@NonNull final SabrMediaHeader header,
+                                                   @NonNull final File file,
                                                    final int length) {
             return SabrMediaSegment.progressive(header, file, length);
         }
 
-        public static void onBytesWritten(@Nonnull final SabrMediaSegment segment,
+        public static void onBytesWritten(@NonNull final SabrMediaSegment segment,
                                           final int count) {
             segment.onBytesWritten(count);
         }
 
-        public static void completeProgressive(@Nonnull final SabrMediaSegment segment) {
+        public static void completeProgressive(@NonNull final SabrMediaSegment segment) {
             segment.completeProgressive();
         }
 
-        public static void failProgressive(@Nonnull final SabrMediaSegment segment,
-                                           @Nonnull final IOException failure) {
+        public static void failProgressive(@NonNull final SabrMediaSegment segment,
+                                           @NonNull final IOException failure) {
             segment.failProgressive(failure);
         }
     }
@@ -225,7 +225,7 @@ public final class SabrMediaSegment {
             notifyAll();
         }
 
-        private synchronized void fail(@Nonnull final IOException exception) {
+        private synchronized void fail(@NonNull final IOException exception) {
             if (!complete && failure == null) {
                 failure = exception;
             }
@@ -242,7 +242,7 @@ public final class SabrMediaSegment {
 
         private synchronized int awaitAvailable(
                 final long position,
-                @Nonnull final ProgressiveFileInputStream reader) throws IOException {
+                @NonNull final ProgressiveFileInputStream reader) throws IOException {
             int readable = readableBytes(position);
             while (readable <= 0 && !complete && failure == null && !reader.closed) {
                 try {
@@ -296,15 +296,15 @@ public final class SabrMediaSegment {
     }
 
     private static final class ProgressiveFileInputStream extends InputStream {
-        @Nonnull
+        @NonNull
         private final RandomAccessFile input;
-        @Nonnull
+        @NonNull
         private final ProgressiveFileState state;
         private long position;
         private volatile boolean closed;
 
-        private ProgressiveFileInputStream(@Nonnull final File file,
-                                           @Nonnull final ProgressiveFileState state)
+        private ProgressiveFileInputStream(@NonNull final File file,
+                                           @NonNull final ProgressiveFileState state)
                 throws IOException {
             this.input = new RandomAccessFile(file, "r");
             this.state = state;
@@ -318,7 +318,7 @@ public final class SabrMediaSegment {
         }
 
         @Override
-        public int read(@Nonnull final byte[] bytes, final int offset, final int count)
+        public int read(@NonNull final byte[] bytes, final int offset, final int count)
                 throws IOException {
             if (closed) {
                 throw new IOException("SABR media stream is closed");

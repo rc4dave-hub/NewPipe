@@ -26,6 +26,7 @@ import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +43,10 @@ import java.util.regex.Pattern;
 public final class YoutubeSabrInfoFetcher {
     private static final Pattern N_QUERY = Pattern.compile("([?&])n=([^&]+)");
     private static final Pattern N_PATH = Pattern.compile("/n/([^/?#]+)");
+    private static final Pattern CLIENT_VERSION = Pattern.compile(
+            "\"INNERTUBE_CLIENT_VERSION\":\"([^\"]+)\"");
+    @Nullable
+    private static volatile String cachedMwebClientVersion;
 
     private YoutubeSabrInfoFetcher() {
     }
@@ -56,26 +61,84 @@ public final class YoutubeSabrInfoFetcher {
     public static YoutubeSabrInfo fetch(
             @NonNull final String videoId,
             @Nullable final String reloadToken) throws IOException, ExtractionException {
-        final PoTokenResult poTokenResult = YoutubeSabrPoTokens.mint(videoId);
-        if (poTokenResult == null) {
-            throw new ExtractionException("Could not mint a YouTube PO token for SABR playback");
-        }
-
+        PoTokenResult poTokenResult = mintPoToken(videoId);
         final Localization localization = NewPipe.getPreferredLocalization();
         final ContentCountry contentCountry = NewPipe.getPreferredContentCountry();
         final String cpn = YoutubeParsingHelper.generateContentPlaybackNonce();
         final Integer sts = YoutubeJavaScriptPlayerManager.getSignatureTimestamp(videoId);
+        if (sts == null) {
+            throw new ExtractionException("Could not resolve a YouTube signature timestamp");
+        }
         final String clientVersion = resolveClientVersion();
-        final byte[] body = createMwebPlayerBody(localization, contentCountry, videoId, sts, cpn,
-                clientVersion, poTokenResult, reloadToken);
 
-        final Map<String, List<String>> headers = Map.of(
-                "User-Agent", List.of(YoutubeSabrConstants.MWEB_USER_AGENT),
-                "X-Goog-Api-Format-Version", List.of("2"),
-                "X-YouTube-Client-Name", List.of(YoutubeSabrConstants.MWEB_CLIENT_ID),
-                "X-YouTube-Client-Version", List.of(clientVersion),
-                "X-Goog-Visitor-Id", List.of(poTokenResult.visitorData)
-        );
+        String acceptedPoToken = poTokenResult.playerRequestPoToken;
+        JsonObject playerResponse = requestMwebPlayer(localization, contentCountry, videoId, sts,
+                cpn, clientVersion, poTokenResult, acceptedPoToken, reloadToken);
+        String status = playabilityStatus(playerResponse);
+        if (isLoginRequired(status)) {
+            YoutubeSabrPoTokens.invalidate();
+            poTokenResult = mintPoToken(videoId);
+            acceptedPoToken = poTokenResult.playerRequestPoToken;
+            playerResponse = requestMwebPlayer(localization, contentCountry, videoId, sts, cpn,
+                    clientVersion, poTokenResult, acceptedPoToken, reloadToken);
+            status = playabilityStatus(playerResponse);
+        }
+        if (isLoginRequired(status) && poTokenResult.streamingDataPoToken != null
+                && !poTokenResult.streamingDataPoToken.isEmpty()) {
+            // Some sessions accept the visitor-bound session token when the content-bound
+            // player token is rejected.
+            acceptedPoToken = poTokenResult.streamingDataPoToken;
+            playerResponse = requestMwebPlayer(localization, contentCountry, videoId, sts, cpn,
+                    clientVersion, poTokenResult, acceptedPoToken, reloadToken);
+            status = playabilityStatus(playerResponse);
+        }
+        if (status != null && !"OK".equalsIgnoreCase(status)) {
+            final JsonObject playability = playerResponse.getObject("playabilityStatus");
+            throw new ExtractionException("MWEB playability status: " + status + " "
+                    + (playability == null ? "" : playability.getString("reason", "")));
+        }
+
+        return buildSabrInfo(videoId, cpn, playerResponse, poTokenResult, clientVersion,
+                acceptedPoToken);
+    }
+
+    @NonNull
+    private static PoTokenResult mintPoToken(@NonNull final String videoId)
+            throws ExtractionException {
+        final PoTokenResult poTokenResult = YoutubeSabrPoTokens.mint(videoId);
+        if (poTokenResult == null) {
+            throw new ExtractionException("Could not mint a YouTube PO token for SABR playback");
+        }
+        if (poTokenResult.visitorData == null || poTokenResult.visitorData.isEmpty()) {
+            throw new ExtractionException("YouTube PO token mint returned no visitor data");
+        }
+        if (poTokenResult.playerRequestPoToken == null
+                || poTokenResult.playerRequestPoToken.isEmpty()) {
+            throw new ExtractionException("YouTube PO token mint returned no player token");
+        }
+        return poTokenResult;
+    }
+
+    @NonNull
+    private static JsonObject requestMwebPlayer(
+            @NonNull final Localization localization,
+            @NonNull final ContentCountry contentCountry,
+            @NonNull final String videoId,
+            @NonNull final Integer sts,
+            @NonNull final String cpn,
+            @NonNull final String clientVersion,
+            @NonNull final PoTokenResult poTokenResult,
+            @NonNull final String poToken,
+            @Nullable final String reloadToken) throws IOException, ExtractionException {
+        final byte[] body = createMwebPlayerBody(localization, contentCountry, videoId, sts, cpn,
+                clientVersion, poTokenResult.visitorData, poToken, reloadToken);
+        final Map<String, List<String>> headers = new HashMap<>();
+        headers.put("User-Agent", List.of(YoutubeSabrConstants.MWEB_USER_AGENT));
+        headers.put("X-Goog-Api-Format-Version", List.of("2"));
+        headers.put("X-YouTube-Client-Name", List.of(YoutubeSabrConstants.MWEB_CLIENT_ID));
+        headers.put("X-YouTube-Client-Version", List.of(clientVersion));
+        headers.put("X-Goog-Visitor-Id", List.of(poTokenResult.visitorData));
+        headers.put("Referer", List.of(YoutubeSabrConstants.MWEB_ORIGIN + "/watch?v=" + videoId));
 
         final Response response = NewPipe.getDownloader().postWithContentTypeJson(
                 YoutubeParsingHelper.YOUTUBEI_V1_URL + "player?prettyPrint=false",
@@ -86,22 +149,21 @@ public final class YoutubeSabrInfoFetcher {
             throw new ExtractionException("MWEB player request failed: "
                     + response.responseCode());
         }
-
-        final JsonObject playerResponse;
         try {
-            playerResponse = com.grack.nanojson.JsonParser.object().from(response.responseBody());
+            return com.grack.nanojson.JsonParser.object().from(response.responseBody());
         } catch (final Exception e) {
             throw new ParsingException("Could not parse MWEB player response", e);
         }
+    }
 
+    @Nullable
+    private static String playabilityStatus(@NonNull final JsonObject playerResponse) {
         final JsonObject playability = playerResponse.getObject("playabilityStatus");
-        final String status = playability == null ? null : playability.getString("status");
-        if (status != null && !"OK".equalsIgnoreCase(status)) {
-            throw new ExtractionException("MWEB playability status: " + status + " "
-                    + playability.getString("reason", ""));
-        }
+        return playability == null ? null : playability.getString("status");
+    }
 
-        return buildSabrInfo(videoId, cpn, playerResponse, poTokenResult, clientVersion);
+    private static boolean isLoginRequired(@Nullable final String status) {
+        return status != null && "LOGIN_REQUIRED".equalsIgnoreCase(status);
     }
 
     @NonNull
@@ -110,7 +172,8 @@ public final class YoutubeSabrInfoFetcher {
             @NonNull final String cpn,
             @NonNull final JsonObject playerResponse,
             @NonNull final PoTokenResult poTokenResult,
-            @NonNull final String clientVersion) throws ParsingException {
+            @NonNull final String clientVersion,
+            @NonNull final String acceptedPoToken) throws ParsingException {
         final JsonObject streamingData = playerResponse.getObject("streamingData");
         if (streamingData == null) {
             throw new ParsingException("MWEB player response has no streamingData");
@@ -151,7 +214,7 @@ public final class YoutubeSabrInfoFetcher {
                 serverAbrStreamingUrl,
                 extractVideoPlaybackUstreamerConfig(playerResponse),
                 formats,
-                YoutubeSabrPoTokens.decodePlayerToken(poTokenResult.playerRequestPoToken),
+                YoutubeSabrPoTokens.decodePlayerToken(acceptedPoToken),
                 postLive);
     }
 
@@ -163,7 +226,8 @@ public final class YoutubeSabrInfoFetcher {
             @NonNull final Integer sts,
             @NonNull final String cpn,
             @NonNull final String clientVersion,
-            @NonNull final PoTokenResult poTokenResult,
+            @NonNull final String visitorData,
+            @NonNull final String poToken,
             @Nullable final String reloadToken) {
         JsonBuilder<JsonObject> builder = JsonObject.builder()
                 .object("context")
@@ -175,7 +239,7 @@ public final class YoutubeSabrInfoFetcher {
                         .value("userAgent", YoutubeSabrConstants.MWEB_USER_AGENT)
                         .value("clientName", YoutubeSabrConstants.MWEB_CLIENT_NAME)
                         .value("clientVersion", clientVersion)
-                        .value("visitorData", poTokenResult.visitorData)
+                        .value("visitorData", visitorData)
                     .end()
                 .end()
                 .object("playbackContext")
@@ -193,7 +257,7 @@ public final class YoutubeSabrInfoFetcher {
         return JsonWriter.string(builder
                 .end()
                 .object("serviceIntegrityDimensions")
-                    .value("poToken", poTokenResult.playerRequestPoToken)
+                    .value("poToken", poToken)
                 .end()
                 .value("cpn", cpn)
                 .value("videoId", videoId)
@@ -371,12 +435,33 @@ public final class YoutubeSabrInfoFetcher {
     }
 
     @NonNull
-    private static String resolveClientVersion() {
-        try {
-            return YoutubeParsingHelper.getClientVersion();
-        } catch (final Exception ignored) {
-            return YoutubeSabrConstants.FALLBACK_CLIENT_VERSION;
+    static String resolveClientVersion() {
+        final String cached = cachedMwebClientVersion;
+        if (cached != null && !cached.isEmpty()) {
+            return cached;
         }
+        try {
+            final Response response = NewPipe.getDownloader().get(
+                    YoutubeSabrConstants.MWEB_ORIGIN + "/",
+                    Map.of("User-Agent", List.of(YoutubeSabrConstants.MWEB_USER_AGENT)));
+            final String extracted = extractClientVersion(response.responseBody());
+            if (extracted != null) {
+                cachedMwebClientVersion = extracted;
+                return extracted;
+            }
+        } catch (final Exception ignored) {
+            // Fall through to the hardcoded MWEB version.
+        }
+        return YoutubeSabrConstants.FALLBACK_CLIENT_VERSION;
+    }
+
+    @Nullable
+    static String extractClientVersion(@Nullable final String html) {
+        if (html == null || html.isEmpty()) {
+            return null;
+        }
+        final Matcher matcher = CLIENT_VERSION.matcher(html);
+        return matcher.find() ? matcher.group(1) : null;
     }
 
     private static long parseLong(@Nullable final Object value) {

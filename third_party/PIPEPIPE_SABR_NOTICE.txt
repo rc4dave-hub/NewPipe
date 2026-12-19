@@ -1,0 +1,18 @@
+This directory and the vendored SABR sources under
+app/src/main/java/org/schabi/newpipe/extractor/services/youtube/sabr/,
+app/src/main/java/org/schabi/newpipe/extractor/downloader/StreamingResponse.java,
+app/src/main/java/org/schabi/newpipe/player/datasource/Sabr*.java, and
+app/src/main/java/org/schabi/newpipe/youtube/Sabr*.{java,kt}
+are adapted from PipePipeExtractor and PipePipeClient:
+
+  https://github.com/InfinityLoop1308/PipePipeExtractor
+  https://github.com/InfinityLoop1308/PipePipeClient
+
+Those projects are licensed under the GNU General Public License v3.0,
+the same license as NewPipe. The SABR protocol implementation, UMP reader,
+ExoPlayer media source, and related playback helpers were copied and then
+adapted so they can run against TeamNewPipe's published NewPipeExtractor
+and NewPipe's existing PoTokenProviderImpl.
+
+Copyright remains with the original PipePipe authors. NewPipe modifications
+are Copyright (C) NewPipe contributors.

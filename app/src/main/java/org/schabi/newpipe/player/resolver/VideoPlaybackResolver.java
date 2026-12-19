@@ -21,6 +21,7 @@ import org.schabi.newpipe.player.helper.PlayerDataSource;
 import org.schabi.newpipe.player.helper.PlayerHelper;
 import org.schabi.newpipe.player.mediaitem.MediaItemTag;
 import org.schabi.newpipe.player.mediaitem.StreamInfoTag;
+import org.schabi.newpipe.player.sabr.YoutubeSabrPlayback;
 import org.schabi.newpipe.util.ListHelper;
 
 import java.util.ArrayList;
@@ -101,7 +102,12 @@ public class VideoPlaybackResolver implements PlaybackResolver {
                 .map(MediaItemTag.AudioTrack::getSelectedAudioStream)
                 .orElse(null);
 
-        if (video != null) {
+        final MediaSource sabrSource = YoutubeSabrPlayback.tryCreate(
+                context, dataSource, info, video, audioStreamsList, tag);
+        if (sabrSource != null) {
+            mediaSources.add(sabrSource);
+            streamSourceType = SourceType.VIDEO_WITH_AUDIO_OR_AUDIO_ONLY;
+        } else if (video != null) {
             try {
                 final MediaSource streamSource = PlaybackResolver.buildMediaSource(
                         dataSource, video, info, PlaybackResolver.cacheKeyOf(info, video), tag);
@@ -114,7 +120,8 @@ public class VideoPlaybackResolver implements PlaybackResolver {
 
         // Use the audio stream if there is no video stream, or
         // merge with audio stream in case if video does not contain audio
-        if (audio != null && (video == null || video.isVideoOnly() || audioTrack != null)) {
+        if (sabrSource == null && audio != null
+                && (video == null || video.isVideoOnly() || audioTrack != null)) {
             try {
                 final MediaSource audioSource = PlaybackResolver.buildMediaSource(
                         dataSource, audio, info, PlaybackResolver.cacheKeyOf(info, audio), tag);

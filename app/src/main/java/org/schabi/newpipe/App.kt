@@ -291,5 +291,8 @@ open class App :
         @JvmStatic
         lateinit var instance: App
             private set
+
+        @JvmStatic
+        fun getApp(): App = instance
     }
 }

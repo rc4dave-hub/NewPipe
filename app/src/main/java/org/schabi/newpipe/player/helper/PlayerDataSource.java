@@ -20,6 +20,7 @@ import com.google.android.exoplayer2.upstream.DataSource;
 import com.google.android.exoplayer2.upstream.DefaultDataSource;
 import com.google.android.exoplayer2.upstream.DefaultHttpDataSource;
 import com.google.android.exoplayer2.upstream.TransferListener;
+import com.google.android.exoplayer2.upstream.cache.CacheKeyFactory;
 import com.google.android.exoplayer2.upstream.cache.LeastRecentlyUsedCacheEvictor;
 import com.google.android.exoplayer2.upstream.cache.SimpleCache;
 
@@ -65,6 +66,8 @@ public class PlayerDataSource {
     private static SimpleCache cache;
 
 
+    private final Context context;
+    private final TransferListener transferListener;
     private final int progressiveLoadIntervalBytes;
 
     // Generic Data Source Factories (without or with cache)
@@ -81,6 +84,8 @@ public class PlayerDataSource {
     public PlayerDataSource(final Context context,
                             final TransferListener transferListener) {
 
+        this.context = context.getApplicationContext();
+        this.transferListener = transferListener;
         progressiveLoadIntervalBytes = PlayerHelper.getProgressiveLoadIntervalBytes(context);
 
         // make sure the static cache was created: needed by CacheFactories below
@@ -192,6 +197,21 @@ public class PlayerDataSource {
 
 
     //region Static methods
+    /**
+     * Wraps a custom playback source in the same disk cache used by other media sources.
+     *
+     * @param upstreamDataSourceFactory the uncached source factory
+     * @param cacheKeyFactory           factory used to derive cache keys for custom URIs
+     * @return a cached data source factory
+     */
+    public DataSource.Factory getCacheDataSourceFactory(
+            final DataSource.Factory upstreamDataSourceFactory,
+            final CacheKeyFactory cacheKeyFactory) {
+        instantiateCacheIfNeeded(context);
+        return new CacheFactory(context, transferListener, cache, upstreamDataSourceFactory,
+                cacheKeyFactory);
+    }
+
     private static DefaultDashChunkSource.Factory getDefaultDashChunkSourceFactory(
             final DataSource.Factory dataSourceFactory) {
         return new DefaultDashChunkSource.Factory(dataSourceFactory);

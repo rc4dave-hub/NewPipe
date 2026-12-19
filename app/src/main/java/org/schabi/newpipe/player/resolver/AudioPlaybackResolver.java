@@ -18,6 +18,7 @@ import org.schabi.newpipe.extractor.stream.VideoStream;
 import org.schabi.newpipe.player.helper.PlayerDataSource;
 import org.schabi.newpipe.player.mediaitem.MediaItemTag;
 import org.schabi.newpipe.player.mediaitem.StreamInfoTag;
+import org.schabi.newpipe.player.sabr.YoutubeSabrPlayback;
 import org.schabi.newpipe.util.ListHelper;
 
 import java.util.List;
@@ -73,6 +74,12 @@ public class AudioPlaybackResolver implements PlaybackResolver {
             } else {
                 return null;
             }
+        }
+
+        final MediaSource sabrSource = YoutubeSabrPlayback.tryCreate(
+                context, dataSource, info, null, audioStreams, tag);
+        if (sabrSource != null) {
+            return sabrSource;
         }
 
         try {

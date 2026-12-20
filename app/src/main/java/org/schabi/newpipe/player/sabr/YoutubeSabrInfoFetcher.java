@@ -194,7 +194,7 @@ public final class YoutubeSabrInfoFetcher {
 
         String serverAbrStreamingUrl = unresolvedServerAbrStreamingUrl;
         if (!nParameters.isEmpty()) {
-            serverAbrStreamingUrl = YoutubeJavaScriptPlayerManager
+            serverAbrStreamingUrl = YoutubeSabrThrottlingParameterUtils
                     .getUrlWithThrottlingParameterDeobfuscated(videoId,
                             unresolvedServerAbrStreamingUrl);
         }
@@ -384,7 +384,7 @@ public final class YoutubeSabrInfoFetcher {
                     + encode(signatureParameter == null ? "signature" : signatureParameter)
                     + '=' + encode(deobfuscated);
         }
-        return YoutubeJavaScriptPlayerManager.getUrlWithThrottlingParameterDeobfuscated(
+        return YoutubeSabrThrottlingParameterUtils.getUrlWithThrottlingParameterDeobfuscated(
                 videoId, url);
     }
 

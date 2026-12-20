@@ -4,7 +4,9 @@ import java.io.ByteArrayInputStream
 import java.util.Base64
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.schabi.newpipe.extractor.downloader.StreamingResponse
 import org.schabi.newpipe.extractor.services.youtube.sabr.protocol.UmpReader
@@ -25,6 +27,24 @@ class YoutubeSabrPlaybackTest {
             )
         )
         assertNull(YoutubeSabrInfoFetcher.extractNParameter("https://example.googlevideo.com/x"))
+        assertEquals(
+            "abc123",
+            YoutubeSabrThrottlingParameterUtils.extractRawNParameter(
+                "https://example.googlevideo.com/videoplayback?n=abc123&itag=140"
+            )
+        )
+    }
+
+    @Test
+    fun nsigHelperCallsPlayerFunctionByName() {
+        val playerJs = "JP=function(a,b,c){a=new g.qL(a,!0);a.set(\"alr\",\"yes\");c&&1;return a};"
+        assertEquals(
+            "JP",
+            YoutubeSabrThrottlingParameterUtils.extractDeobfuscationFunctionName(playerJs)
+        )
+        val helper = YoutubeSabrThrottlingParameterUtils.buildHelperFunction(playerJs, "JP")
+        assertTrue(helper.contains("const url = JP(\"https://www.youtube.com/\""))
+        assertFalse(helper.contains("const url = JP=function"))
     }
 
     @Test

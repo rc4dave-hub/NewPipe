@@ -15,6 +15,7 @@ import static com.google.android.exoplayer2.util.Util.castNonNull;
 import static org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper.getVisionOsUserAgent;
 import static org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper.isVisionOsStreamingUrl;
 import static org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper.isWebStreamingUrl;
+import static org.schabi.newpipe.player.resolver.YoutubeVodHlsPlayback.isYoutubeHlsUrl;
 import static java.lang.Math.min;
 
 import android.net.Uri;
@@ -666,7 +667,7 @@ public final class YoutubeHttpDataSource extends BaseDataSource implements HttpD
 
         httpURLConnection.setRequestProperty(HttpHeaders.TE, "trailers");
 
-        if (isVisionOsStreamingUrl(requestUrl)) {
+        if (isVisionOsStreamingUrl(requestUrl) || isYoutubeHlsUrl(requestUrl)) {
             httpURLConnection.setRequestProperty(HttpHeaders.USER_AGENT,
                     getVisionOsUserAgent(null));
         } else {

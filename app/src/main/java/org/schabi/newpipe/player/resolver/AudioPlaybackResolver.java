@@ -77,6 +77,12 @@ public class AudioPlaybackResolver implements PlaybackResolver {
             }
         }
 
+        if (YoutubeVodHlsPlayback.shouldUseHls(info)) {
+            // Play the same VOD master playlist. In audio-only mode Player disables the video
+            // renderer; YouTube HLS masters expose separate audio renditions when available.
+            return YoutubeVodHlsPlayback.createMediaSource(dataSource, info, tag);
+        }
+
         if (YoutubeSabrPlayback.isDirectPlayable(stream)) {
             try {
                 return PlaybackResolver.buildMediaSource(

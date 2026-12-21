@@ -109,7 +109,12 @@ public class VideoPlaybackResolver implements PlaybackResolver {
                 && (!wantsSeparatedAudio || YoutubeSabrPlayback.isDirectPlayable(audio))
                 : YoutubeSabrPlayback.isDirectPlayable(audio);
 
-        if (directStreamsAvailable) {
+        if (YoutubeVodHlsPlayback.shouldUseHls(info)) {
+            mediaSources.add(YoutubeVodHlsPlayback.createMediaSource(dataSource, info, tag));
+            // The HLS master playlist carries audio and video, so background playback can
+            // switch to AudioPlaybackResolver instead of keeping a separated-audio source.
+            streamSourceType = SourceType.VIDEO_WITH_AUDIO_OR_AUDIO_ONLY;
+        } else if (directStreamsAvailable) {
             if (video != null) {
                 try {
                     final MediaSource streamSource = PlaybackResolver.buildMediaSource(

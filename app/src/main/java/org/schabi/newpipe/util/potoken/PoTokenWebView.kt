@@ -23,7 +23,8 @@ import org.schabi.newpipe.DownloaderImpl
 class PoTokenWebView private constructor(
     context: Context,
     // to be used exactly once only during initialization!
-    private val generatorEmitter: SingleEmitter<PoTokenGenerator>
+    private val generatorEmitter: SingleEmitter<PoTokenGenerator>,
+    private val origin: String
 ) : PoTokenGenerator {
     private val webView = WebView(context)
     private val disposables = CompositeDisposable() // used only during initialization
@@ -85,7 +86,7 @@ class PoTokenWebView private constructor(
                 .subscribe(
                     { html ->
                         webView.loadDataWithBaseURL(
-                            "https://www.youtube.com",
+                            origin,
                             html.replaceFirst(
                                 "</script>",
                                 // calls downloadAndRunBotguard() when the page has finished loading
@@ -371,12 +372,20 @@ class PoTokenWebView private constructor(
         private const val USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) " +
             "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.3"
         private const val JS_INTERFACE = "PoTokenWebView"
+        const val WEB_ORIGIN = "https://www.youtube.com"
+        const val MWEB_ORIGIN = "https://m.youtube.com"
 
-        override fun newPoTokenGenerator(context: Context): Single<PoTokenGenerator> = Single.create { emitter ->
-            runOnMainThread(emitter) {
-                val potWv = PoTokenWebView(context, emitter)
-                potWv.loadHtmlAndObtainBotguard(context)
-                emitter.setDisposable(potWv.disposables)
+        override fun newPoTokenGenerator(context: Context): Single<PoTokenGenerator> {
+            return newPoTokenGenerator(context, WEB_ORIGIN)
+        }
+
+        fun newPoTokenGenerator(context: Context, origin: String): Single<PoTokenGenerator> {
+            return Single.create { emitter ->
+                runOnMainThread(emitter) {
+                    val potWv = PoTokenWebView(context, emitter, origin)
+                    potWv.loadHtmlAndObtainBotguard(context)
+                    emitter.setDisposable(potWv.disposables)
+                }
             }
         }
 

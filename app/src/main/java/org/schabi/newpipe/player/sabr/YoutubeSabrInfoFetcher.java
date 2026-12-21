@@ -47,6 +47,15 @@ public final class YoutubeSabrInfoFetcher {
             "\"INNERTUBE_CLIENT_VERSION\":\"([^\"]+)\"");
     @Nullable
     private static volatile String cachedMwebClientVersion;
+    @Nullable
+    private static volatile String cachedMwebVisitorData;
+    @Nullable
+    private static volatile String cachedGvsBinding;
+    @Nullable
+    private static volatile String lastMintedVisitorData;
+    @Nullable
+    private static volatile String lastGvsBinding;
+    private static volatile int lastGvsTokenBytes;
 
     private YoutubeSabrInfoFetcher() {
     }
@@ -61,7 +70,9 @@ public final class YoutubeSabrInfoFetcher {
     public static YoutubeSabrInfo fetch(
             @NonNull final String videoId,
             @Nullable final String reloadToken) throws IOException, ExtractionException {
-        PoTokenResult poTokenResult = mintPoToken(videoId);
+        resolveClientVersion();
+        final String sessionVisitorData = resolveVisitorData();
+        PoTokenResult poTokenResult = mintPoToken(videoId, sessionVisitorData);
         final Localization localization = NewPipe.getPreferredLocalization();
         final ContentCountry contentCountry = NewPipe.getPreferredContentCountry();
         final String cpn = YoutubeParsingHelper.generateContentPlaybackNonce();
@@ -77,7 +88,7 @@ public final class YoutubeSabrInfoFetcher {
         String status = playabilityStatus(playerResponse);
         if (isLoginRequired(status)) {
             YoutubeSabrPoTokens.invalidate();
-            poTokenResult = mintPoToken(videoId);
+            poTokenResult = mintPoToken(videoId, sessionVisitorData);
             acceptedPoToken = poTokenResult.playerRequestPoToken;
             playerResponse = requestMwebPlayer(localization, contentCountry, videoId, sts, cpn,
                     clientVersion, poTokenResult, acceptedPoToken, reloadToken);
@@ -98,14 +109,14 @@ public final class YoutubeSabrInfoFetcher {
                     + (playability == null ? "" : playability.getString("reason", "")));
         }
 
-        return buildSabrInfo(videoId, cpn, playerResponse, poTokenResult, clientVersion,
-                acceptedPoToken);
+        return buildSabrInfo(videoId, cpn, playerResponse, poTokenResult, clientVersion);
     }
 
     @NonNull
-    private static PoTokenResult mintPoToken(@NonNull final String videoId)
-            throws ExtractionException {
-        final PoTokenResult poTokenResult = YoutubeSabrPoTokens.mint(videoId);
+    private static PoTokenResult mintPoToken(
+            @NonNull final String videoId,
+            @NonNull final String sessionVisitorData) throws ExtractionException {
+        final PoTokenResult poTokenResult = YoutubeSabrPoTokens.mint(videoId, sessionVisitorData);
         if (poTokenResult == null) {
             throw new ExtractionException("Could not mint a YouTube PO token for SABR playback");
         }
@@ -116,6 +127,12 @@ public final class YoutubeSabrInfoFetcher {
                 || poTokenResult.playerRequestPoToken.isEmpty()) {
             throw new ExtractionException("YouTube PO token mint returned no player token");
         }
+        if (!YoutubeSabrGvsBinding.visitorDataMatches(
+                poTokenResult.visitorData, sessionVisitorData)) {
+            throw new ExtractionException(
+                    "SABR PO token visitorData does not match the MWEB player visitorData");
+        }
+        lastMintedVisitorData = poTokenResult.visitorData;
         return poTokenResult;
     }
 
@@ -172,8 +189,7 @@ public final class YoutubeSabrInfoFetcher {
             @NonNull final String cpn,
             @NonNull final JsonObject playerResponse,
             @NonNull final PoTokenResult poTokenResult,
-            @NonNull final String clientVersion,
-            @NonNull final String acceptedPoToken) throws ParsingException {
+            @NonNull final String clientVersion) throws ParsingException {
         final JsonObject streamingData = playerResponse.getObject("streamingData");
         if (streamingData == null) {
             throw new ParsingException("MWEB player response has no streamingData");
@@ -206,6 +222,12 @@ public final class YoutubeSabrInfoFetcher {
                 && !videoDetails.getBoolean("isLive", false)
                 && videoDetails.getBoolean("isPostLiveDvr", false);
 
+        final String binding = resolveGvsBinding();
+        final String gvsToken = YoutubeSabrGvsBinding.selectGvsToken(
+                poTokenResult, videoId, binding);
+        final byte[] decodedGvsToken = YoutubeSabrPoTokens.decodePlayerToken(gvsToken);
+        lastGvsBinding = binding;
+        lastGvsTokenBytes = decodedGvsToken.length;
         return new YoutubeSabrInfo(
                 videoId,
                 cpn,
@@ -214,8 +236,9 @@ public final class YoutubeSabrInfoFetcher {
                 serverAbrStreamingUrl,
                 extractVideoPlaybackUstreamerConfig(playerResponse),
                 formats,
-                YoutubeSabrPoTokens.decodePlayerToken(acceptedPoToken),
-                postLive);
+                decodedGvsToken,
+                postLive,
+                binding);
     }
 
     @NonNull
@@ -436,23 +459,68 @@ public final class YoutubeSabrInfoFetcher {
 
     @NonNull
     static String resolveClientVersion() {
+        refreshMwebBootstrap();
         final String cached = cachedMwebClientVersion;
         if (cached != null && !cached.isEmpty()) {
             return cached;
+        }
+        return YoutubeSabrConstants.FALLBACK_CLIENT_VERSION;
+    }
+
+    @NonNull
+    static String resolveVisitorData() throws ExtractionException {
+        refreshMwebBootstrap();
+        final String cached = cachedMwebVisitorData;
+        if (cached != null && !cached.isEmpty()) {
+            return cached;
+        }
+        throw new ExtractionException("MWEB homepage returned no visitor data");
+    }
+
+    /**
+     * @return {@code content} or {@code session} GVS binding advertised by the MWEB homepage
+     */
+    @NonNull
+    public static String resolveGvsBinding() {
+        refreshMwebBootstrap();
+        final String cached = cachedGvsBinding;
+        return cached == null || cached.isEmpty()
+                ? YoutubeSabrGvsBinding.SESSION : cached;
+    }
+
+    @NonNull
+    public static String describeLastAttestation() {
+        return YoutubeSabrGvsBinding.describe(
+                lastGvsBinding == null ? resolveGvsBinding() : lastGvsBinding,
+                lastGvsTokenBytes,
+                YoutubeSabrGvsBinding.visitorDataMatches(
+                        lastMintedVisitorData, cachedMwebVisitorData),
+                true,
+                cachedMwebClientVersion);
+    }
+
+    private static void refreshMwebBootstrap() {
+        if (cachedMwebClientVersion != null && cachedMwebVisitorData != null
+                && cachedGvsBinding != null) {
+            return;
         }
         try {
             final Response response = NewPipe.getDownloader().get(
                     YoutubeSabrConstants.MWEB_ORIGIN + "/",
                     Map.of("User-Agent", List.of(YoutubeSabrConstants.MWEB_USER_AGENT)));
-            final String extracted = extractClientVersion(response.responseBody());
-            if (extracted != null) {
-                cachedMwebClientVersion = extracted;
-                return extracted;
+            final String html = response.responseBody();
+            final String extractedVersion = extractClientVersion(html);
+            if (extractedVersion != null) {
+                cachedMwebClientVersion = extractedVersion;
             }
+            final String extractedVisitorData = YoutubeSabrGvsBinding.extractVisitorData(html);
+            if (extractedVisitorData != null) {
+                cachedMwebVisitorData = extractedVisitorData;
+            }
+            cachedGvsBinding = YoutubeSabrGvsBinding.fromHtml(html);
         } catch (final Exception ignored) {
-            // Fall through to the hardcoded MWEB version.
+            // Fall through to cached or default values.
         }
-        return YoutubeSabrConstants.FALLBACK_CLIENT_VERSION;
     }
 
     @Nullable

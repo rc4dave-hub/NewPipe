@@ -82,11 +82,72 @@ class YoutubeSabrPlaybackTest {
 
     @Test
     fun decodePlayerTokenAcceptsUrlSafeAndStandardBase64() {
-        val raw = byteArrayOf(1, 2, 3, 4, 5)
+        val raw = byteArrayOf(1, 2, 3, 4, 5, 0xfb.toByte(), 0xff.toByte())
         val urlSafe = Base64.getUrlEncoder().withoutPadding().encodeToString(raw)
+        val urlSafePadded = Base64.getUrlEncoder().encodeToString(raw)
         val standard = Base64.getEncoder().encodeToString(raw)
+        val youtubePadding = urlSafePadded.replace('=', '.')
         assertArrayEquals(raw, YoutubeSabrPoTokens.decodePlayerToken(urlSafe))
+        assertArrayEquals(raw, YoutubeSabrPoTokens.decodePlayerToken(urlSafePadded))
         assertArrayEquals(raw, YoutubeSabrPoTokens.decodePlayerToken(standard))
+        assertArrayEquals(raw, YoutubeSabrPoTokens.decodePlayerToken(youtubePadding))
+    }
+
+    @Test
+    fun gvsBindingPrefersContentTokenWhenExperimentIsOn() {
+        val html = "serializedExperimentFlags\":\"html5_generate_content_po_token=true" +
+            "&html5_generate_session_po_token=true\""
+        assertEquals(YoutubeSabrGvsBinding.CONTENT, YoutubeSabrGvsBinding.fromHtml(html))
+        val minted = org.schabi.newpipe.extractor.services.youtube.PoTokenResult(
+            "visitor-1",
+            "player-token",
+            "streaming-token"
+        )
+        assertEquals(
+            "player-token",
+            YoutubeSabrGvsBinding.selectGvsToken(minted, "VCc0MMd1SWw", YoutubeSabrGvsBinding.CONTENT)
+        )
+        assertEquals(
+            "streaming-token",
+            YoutubeSabrGvsBinding.selectGvsToken(minted, "VCc0MMd1SWw", YoutubeSabrGvsBinding.SESSION)
+        )
+    }
+
+    @Test
+    fun gvsBindingDefaultsToSessionVisitorData() {
+        assertEquals(YoutubeSabrGvsBinding.SESSION, YoutubeSabrGvsBinding.fromHtml("<html></html>"))
+        assertEquals(
+            "CgtVisitor%3D%3D".let {
+                YoutubeSabrGvsBinding.extractVisitorData("\"VISITOR_DATA\":\"CgtVisitor%3D%3D\"")
+            },
+            "CgtVisitor=="
+        )
+        assertTrue(YoutubeSabrGvsBinding.visitorDataMatches("abc", "abc"))
+        assertFalse(YoutubeSabrGvsBinding.visitorDataMatches("abc", "xyz"))
+    }
+
+    @Test
+    fun clientInfoUsesMwebNameVersionAndOs() {
+        val info = org.schabi.newpipe.extractor.services.youtube.sabr.YoutubeSabrInfo(
+            "VCc0MMd1SWw",
+            "cpn",
+            "2.20261218.00.00",
+            "visitor-1",
+            "https://example.googlevideo.com/videoplayback",
+            "config",
+            emptyList()
+        )
+        val fields = org.schabi.newpipe.extractor.services.youtube.sabr.protocol.SabrProto.readFields(
+            org.schabi.newpipe.extractor.services.youtube.sabr.YoutubeSabrRequestHelper
+                .buildClientInfoForTest(info)
+        )
+        val byNumber = fields.associateBy { it.number }
+        assertEquals("en-US", byNumber.getValue(1).string)
+        assertEquals(2, byNumber.getValue(16).varint.toInt())
+        assertEquals("2.20261218.00.00", byNumber.getValue(17).string)
+        assertEquals("iOS", byNumber.getValue(18).string)
+        assertEquals("16.7.10", byNumber.getValue(19).string)
+        assertTrue(fields.none { it.number == 21 || it.number == 22 })
     }
 
     @Test

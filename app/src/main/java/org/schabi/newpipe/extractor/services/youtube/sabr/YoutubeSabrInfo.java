@@ -9,7 +9,7 @@ import java.util.Collections;
 import java.util.List;
 
 public final class YoutubeSabrInfo implements Serializable {
-    private static final long serialVersionUID = 3L;
+    private static final long serialVersionUID = 4L;
 
     @NonNull
     private final String videoId;
@@ -29,6 +29,9 @@ public final class YoutubeSabrInfo implements Serializable {
     private final List<Format> formats;
     /** Missing in missions serialized before it existed, which then read as not post-live. */
     private final boolean postLive;
+    /** {@code content} or {@code session}; missing in older serialized infos. */
+    @Nullable
+    private final String gvsBinding;
 
     public YoutubeSabrInfo(@NonNull final String videoId,
                     @NonNull final String cpn,
@@ -50,7 +53,7 @@ public final class YoutubeSabrInfo implements Serializable {
                     @NonNull final List<Format> formats,
                     @Nullable final byte[] poToken) {
         this(videoId, cpn, clientVersion, visitorData, serverAbrStreamingUrl,
-                videoPlaybackUstreamerConfig, formats, poToken, false);
+                videoPlaybackUstreamerConfig, formats, poToken, false, null);
     }
 
     public YoutubeSabrInfo(@NonNull final String videoId,
@@ -62,6 +65,20 @@ public final class YoutubeSabrInfo implements Serializable {
                     @NonNull final List<Format> formats,
                     @Nullable final byte[] poToken,
                     final boolean postLive) {
+        this(videoId, cpn, clientVersion, visitorData, serverAbrStreamingUrl,
+                videoPlaybackUstreamerConfig, formats, poToken, postLive, null);
+    }
+
+    public YoutubeSabrInfo(@NonNull final String videoId,
+                    @NonNull final String cpn,
+                    @NonNull final String clientVersion,
+                    @Nullable final String visitorData,
+                    @Nullable final String serverAbrStreamingUrl,
+                    @Nullable final String videoPlaybackUstreamerConfig,
+                    @NonNull final List<Format> formats,
+                    @Nullable final byte[] poToken,
+                    final boolean postLive,
+                    @Nullable final String gvsBinding) {
         this.videoId = videoId;
         this.cpn = cpn;
         this.clientVersion = clientVersion;
@@ -71,6 +88,7 @@ public final class YoutubeSabrInfo implements Serializable {
         this.formats = formats;
         this.poToken = poToken == null ? null : poToken.clone();
         this.postLive = postLive;
+        this.gvsBinding = gvsBinding;
     }
 
     /**
@@ -115,6 +133,11 @@ public final class YoutubeSabrInfo implements Serializable {
     @Nullable
     public byte[] getPoToken() {
         return poToken == null ? null : poToken.clone();
+    }
+
+    @Nullable
+    public String getGvsBinding() {
+        return gvsBinding;
     }
 
     @NonNull

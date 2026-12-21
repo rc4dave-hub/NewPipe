@@ -180,7 +180,11 @@ public class PlayerDataSource {
 
     //region YouTube media source factories
     public HlsMediaSource.Factory getYoutubeHlsMediaSourceFactory() {
-        return new HlsMediaSource.Factory(ytHlsCacheDataSourceFactory);
+        // Chunkless preparation lets VOD HLS start and seek from the master playlist codecs
+        // without downloading a media segment first. ytHlsCacheDataSourceFactory already uses
+        // YoutubeHttpDataSource with rn/range query rewriting disabled, which HLS requires.
+        return new HlsMediaSource.Factory(ytHlsCacheDataSourceFactory)
+                .setAllowChunklessPreparation(true);
     }
 
     public DashMediaSource.Factory getYoutubeDashMediaSourceFactory() {

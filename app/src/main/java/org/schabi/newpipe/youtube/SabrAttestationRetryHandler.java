@@ -25,6 +25,7 @@ public final class SabrAttestationRetryHandler {
     @NonNull private final String videoId;
     @NonNull private final RecoverySource recoverySource;
     private int retriesRemaining = MAX_RETRIES;
+    private boolean lastRecoveryMintedFreshToken;
 
     public SabrAttestationRetryHandler(@NonNull final String videoId,
                                        @Nullable final byte[] initialPoToken) {
@@ -47,7 +48,7 @@ public final class SabrAttestationRetryHandler {
                     "SABR PO token was rejected after " + MAX_RETRIES
                             + " attestation recovery retries for video=" + videoId,
                     rejectedTokenError,
-                    diagnostics(session, false));
+                    diagnostics(session, lastRecoveryMintedFreshToken));
         }
 
         final int retryNumber = MAX_RETRIES - retriesRemaining + 1;
@@ -65,6 +66,7 @@ public final class SabrAttestationRetryHandler {
             }
             session.applyFreshInfo(fresh);
             session.setPoToken(token);
+            lastRecoveryMintedFreshToken = true;
             session.addDiagnosticEvent("attestation_retry n=" + retryNumber
                     + " " + diagnostics(session, true));
         } catch (final Exception error) {
@@ -79,6 +81,7 @@ public final class SabrAttestationRetryHandler {
 
     public synchronized void onMediaReceived() {
         retriesRemaining = MAX_RETRIES;
+        lastRecoveryMintedFreshToken = false;
     }
 
     synchronized int remainingRetries() {

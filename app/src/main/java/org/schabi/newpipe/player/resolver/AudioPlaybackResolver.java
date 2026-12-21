@@ -72,23 +72,30 @@ public class AudioPlaybackResolver implements PlaybackResolver {
                 stream = getStreamForIndex(index, videoStreams);
                 tag = StreamInfoTag.of(info);
             } else {
-                return null;
+                stream = null;
+                tag = StreamInfoTag.of(info);
             }
         }
 
-        final MediaSource sabrSource = YoutubeSabrPlayback.tryCreate(
-                context, dataSource, info, null, audioStreams, tag);
-        if (sabrSource != null) {
-            return sabrSource;
+        if (YoutubeSabrPlayback.isDirectPlayable(stream)) {
+            try {
+                return PlaybackResolver.buildMediaSource(
+                        dataSource, stream, info, PlaybackResolver.cacheKeyOf(info, stream), tag);
+            } catch (final ResolverException e) {
+                Log.e(TAG, "Unable to create audio source", e);
+            }
         }
 
-        try {
-            return PlaybackResolver.buildMediaSource(
-                    dataSource, stream, info, PlaybackResolver.cacheKeyOf(info, stream), tag);
-        } catch (final ResolverException e) {
-            Log.e(TAG, "Unable to create audio source", e);
-            return null;
+        if (YoutubeSabrPlayback.shouldFallbackToSabr(
+                info, YoutubeSabrPlayback.isDirectPlayable(stream))) {
+            final MediaSource sabrSource = YoutubeSabrPlayback.tryCreate(
+                    context, dataSource, info, null, audioStreams, tag);
+            if (sabrSource != null) {
+                return sabrSource;
+            }
         }
+
+        return null;
     }
 
     @Nullable

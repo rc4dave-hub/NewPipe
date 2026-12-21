@@ -8,8 +8,16 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.schabi.newpipe.extractor.MediaFormat
+import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.downloader.StreamingResponse
+import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper
 import org.schabi.newpipe.extractor.services.youtube.sabr.protocol.UmpReader
+import org.schabi.newpipe.extractor.stream.AudioStream
+import org.schabi.newpipe.extractor.stream.DeliveryMethod
+import org.schabi.newpipe.extractor.stream.StreamInfo
+import org.schabi.newpipe.extractor.stream.StreamType
+import org.schabi.newpipe.extractor.stream.VideoStream
 
 class YoutubeSabrPlaybackTest {
     @Test
@@ -179,6 +187,80 @@ class YoutubeSabrPlaybackTest {
     }
 
     @Test
+    fun directVisionOsStreamsArePreferredOverSabr() {
+        val videoId = "miXwsi2vcMQ"
+        val info = youtubeVod(videoId)
+        val visionOsUrl =
+            "https://rr1---sn.googlevideo.com/videoplayback?expire=1&c=VISIONOS&itag=18&id=$videoId"
+        val video = VideoStream.Builder()
+            .setId("18")
+            .setContent(visionOsUrl, true)
+            .setMediaFormat(MediaFormat.MPEG_4)
+            .setDeliveryMethod(DeliveryMethod.PROGRESSIVE_HTTP)
+            .setResolution("360p")
+            .setIsVideoOnly(false)
+            .build()
+        val audio = AudioStream.Builder()
+            .setId("140")
+            .setContent(
+                "https://rr1---sn.googlevideo.com/videoplayback?expire=1&c=VISIONOS&itag=140",
+                true
+            )
+            .setMediaFormat(MediaFormat.M4A)
+            .setDeliveryMethod(DeliveryMethod.PROGRESSIVE_HTTP)
+            .build()
+
+        assertTrue(YoutubeSabrPlayback.isDirectPlayable(video))
+        assertTrue(YoutubeSabrPlayback.isDirectPlayable(audio))
+        assertFalse(YoutubeSabrPlayback.shouldFallbackToSabr(info, true))
+        assertTrue(YoutubeParsingHelper.isVisionOsStreamingUrl(visionOsUrl))
+        assertTrue(
+            YoutubeParsingHelper.getVisionOsUserAgent(null)
+                .startsWith("com.google.visionos.youtube/")
+        )
+    }
+
+    @Test
+    fun sabrIsFallbackOnlyWhenDirectStreamsAreUnavailable() {
+        val info = youtubeVod("miXwsi2vcMQ")
+        val missingUrl = VideoStream.Builder()
+            .setId("18")
+            .setContent("", true)
+            .setMediaFormat(MediaFormat.MPEG_4)
+            .setDeliveryMethod(DeliveryMethod.PROGRESSIVE_HTTP)
+            .setResolution("360p")
+            .setIsVideoOnly(false)
+            .build()
+        val manifestOnly = AudioStream.Builder()
+            .setId("140")
+            .setContent("manifest-body", false)
+            .setMediaFormat(MediaFormat.M4A)
+            .setDeliveryMethod(DeliveryMethod.DASH)
+            .build()
+
+        assertFalse(YoutubeSabrPlayback.isDirectPlayable(null))
+        assertFalse(YoutubeSabrPlayback.isDirectPlayable(missingUrl))
+        assertFalse(YoutubeSabrPlayback.isDirectPlayable(manifestOnly))
+        assertTrue(YoutubeSabrPlayback.shouldFallbackToSabr(info, false))
+        assertFalse(
+            YoutubeParsingHelper.isVisionOsStreamingUrl(
+                "https://rr1---sn.googlevideo.com/videoplayback?expire=1&c=ANDROID&itag=18"
+            )
+        )
+
+        val live = StreamInfo(
+            ServiceList.YouTube.serviceId,
+            "https://www.youtube.com/watch?v=miXwsi2vcMQ",
+            "https://www.youtube.com/watch?v=miXwsi2vcMQ",
+            StreamType.LIVE_STREAM,
+            "miXwsi2vcMQ",
+            "live",
+            0
+        )
+        assertFalse(YoutubeSabrPlayback.shouldFallbackToSabr(live, false))
+    }
+
+    @Test
     fun streamingResponseLooksUpHeadersCaseInsensitively() {
         val response = StreamingResponse(
             200,
@@ -187,5 +269,17 @@ class YoutubeSabrPlaybackTest {
         )
         assertEquals("application/vnd.yt-ump", response.getHeader("content-type"))
         assertEquals(200, response.responseCode())
+    }
+
+    private fun youtubeVod(videoId: String): StreamInfo {
+        return StreamInfo(
+            ServiceList.YouTube.serviceId,
+            "https://www.youtube.com/watch?v=$videoId",
+            "https://www.youtube.com/watch?v=$videoId",
+            StreamType.VIDEO_STREAM,
+            videoId,
+            "video",
+            0
+        )
     }
 }

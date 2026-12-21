@@ -117,11 +117,15 @@ class YoutubeSabrPlaybackTest {
     }
 
     @Test
-    fun visitorDataBoundWebPoMatchesObserved534ByteToken() {
-        val visitorData = "C".repeat(456)
+    fun webPoLengthCheckAcceptsCurrentAndOlderIntegrityTokenSizes() {
+        val videoId = "miXwsi2vcMQ"
+        val visitorData = "C".repeat(176)
+        assertTrue(YoutubeSabrGvsBinding.isPlausibleWebPoToken(89, videoId))
+        assertTrue(YoutubeSabrGvsBinding.isPlausibleWebPoToken(369, videoId))
         assertTrue(YoutubeSabrGvsBinding.isPlausibleWebPoToken(534, visitorData))
-        assertFalse(YoutubeSabrGvsBinding.isPlausibleWebPoToken(534, "nokIGklnBGY"))
-        assertTrue(YoutubeSabrGvsBinding.isPlausibleWebPoToken(89, "nokIGklnBGY"))
+        assertFalse(YoutubeSabrGvsBinding.isPlausibleWebPoToken(0, videoId))
+        assertFalse(YoutubeSabrGvsBinding.isPlausibleWebPoToken(20, videoId))
+        assertFalse(YoutubeSabrGvsBinding.isPlausibleWebPoToken(2049, videoId))
     }
 
     @Test

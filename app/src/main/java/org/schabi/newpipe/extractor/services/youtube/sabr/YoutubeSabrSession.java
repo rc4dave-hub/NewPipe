@@ -367,7 +367,12 @@ public final class YoutubeSabrSession {
         }
         if (decoded.isAttestationRequired()) {
             throw new SabrAttestationException("SABR attestation required: "
-                    + decoded.summarizeNoMediaResponse());
+                    + decoded.summarizeNoMediaResponse()
+                    + " poTokenBytes=" + (poToken == null ? -1 : poToken.length)
+                    + " clientName=2 clientVersion=" + info.getClientVersion()
+                    + " visitorDataPresent=" + (info.getVisitorData() != null
+                    && !info.getVisitorData().isEmpty())
+                    + " binding=" + info.getGvsBinding());
         }
         if (decoded.isReloadRequested()) {
             if (tryReload(decoded.getReloadToken())) {
@@ -413,6 +418,29 @@ public final class YoutubeSabrSession {
         addDiagnosticEvent("reload_applied n=" + requestNumber
                 + " url=" + hostOf(fresh.getServerAbrStreamingUrl()));
         return true;
+    }
+
+    /**
+     * Hot-swaps a freshly fetched player response after a rejected PO token. Playback cookie and
+     * SABR contexts from the rejected session are dropped by {@link #resetProtocolState()}.
+     */
+    public synchronized void applyFreshInfo(@NonNull final YoutubeSabrInfo fresh) {
+        applyReload(fresh);
+    }
+
+    @Nullable
+    public String getVisitorData() {
+        return info.getVisitorData();
+    }
+
+    @NonNull
+    public String getClientVersion() {
+        return info.getClientVersion();
+    }
+
+    @Nullable
+    public String getGvsBinding() {
+        return info.getGvsBinding();
     }
 
     private synchronized void applyReload(@NonNull final YoutubeSabrInfo fresh) {
@@ -725,7 +753,7 @@ public final class YoutubeSabrSession {
     }
 
     @Nullable
-    byte[] getRawPoToken() {
+    public byte[] getRawPoToken() {
         return poToken;
     }
 

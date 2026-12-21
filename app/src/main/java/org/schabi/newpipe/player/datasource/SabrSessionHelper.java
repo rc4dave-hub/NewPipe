@@ -63,13 +63,18 @@ public final class SabrSessionHelper {
         final YoutubeSabrSession created = new YoutubeSabrSession(spec.getInfo(), spool);
         byte[] resolvedToken = spec.getInfo().getPoToken();
         if (resolvedToken == null || resolvedToken.length == 0) {
-            final var minted = YoutubeSabrPoTokens.mint(spec.getVideoId());
+            final var minted = YoutubeSabrPoTokens.mint(
+                    spec.getVideoId(), spec.getInfo().getVisitorData());
             if (minted == null) {
                 throw new SabrLogicException("SABR PO token provider returned no token for video="
                         + spec.getVideoId());
             }
-            resolvedToken = org.schabi.newpipe.player.sabr.YoutubeSabrPoTokens
-                    .decodePlayerToken(minted.playerRequestPoToken);
+            final String binding = spec.getInfo().getGvsBinding() == null
+                    ? org.schabi.newpipe.player.sabr.YoutubeSabrGvsBinding.SESSION
+                    : spec.getInfo().getGvsBinding();
+            resolvedToken = YoutubeSabrPoTokens.decodePlayerToken(
+                    org.schabi.newpipe.player.sabr.YoutubeSabrGvsBinding.selectGvsToken(
+                            minted, spec.getVideoId(), binding));
         }
         created.setPoToken(resolvedToken);
         created.setInfoReloader(SabrPlayerReloader.INSTANCE);

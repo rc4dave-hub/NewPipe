@@ -97,7 +97,7 @@ public final class YoutubeSabrRequestHelper {
         try (StreamingResponse response = org.schabi.newpipe.player.sabr.YoutubeSabrHttp
                 .postStreaming(
                         withSessionParameters(serverAbrStreamingUrl, info.getCpn(), requestNumber),
-                        buildRequestHeaders(), requestBody)) {
+                        buildRequestHeaders(info), requestBody)) {
             final String contentType = response.getHeader("Content-Type");
             if (contentType == null
                     || !contentType.toLowerCase().contains("application/vnd.yt-ump")) {
@@ -302,11 +302,18 @@ public final class YoutubeSabrRequestHelper {
     @NonNull
     private static byte[] buildClientInfo(@NonNull final YoutubeSabrInfo info) {
         final SabrProto.Writer client = new SabrProto.Writer();
+        client.writeStringIfNotEmpty(1, "en-US");
         client.writeInt32(16, MWEB_CLIENT_ID);
         client.writeStringIfNotEmpty(17, info.getClientVersion());
-        client.writeStringIfNotEmpty(21, "en-US");
-        client.writeStringIfNotEmpty(22, "US");
+        client.writeStringIfNotEmpty(18, "iOS");
+        client.writeStringIfNotEmpty(19, "16.7.10");
         return client.toByteArray();
+    }
+
+    /** Visible for unit tests that assert MWEB ClientInfo alignment. */
+    @NonNull
+    public static byte[] buildClientInfoForTest(@NonNull final YoutubeSabrInfo info) {
+        return buildClientInfo(info);
     }
 
     @NonNull
@@ -347,6 +354,16 @@ public final class YoutubeSabrRequestHelper {
         headers.put("Accept", Collections.singletonList("application/vnd.yt-ump"));
         headers.put("Accept-Encoding", Collections.singletonList("identity"));
         headers.put("User-Agent", Collections.singletonList(MWEB_USER_AGENT));
+        return headers;
+    }
+
+    @NonNull
+    static Map<String, List<String>> buildRequestHeaders(@NonNull final YoutubeSabrInfo info) {
+        final Map<String, List<String>> headers = buildRequestHeaders();
+        if (info.getVisitorData() != null && !info.getVisitorData().isEmpty()) {
+            headers.put("X-Goog-Visitor-Id",
+                    Collections.singletonList(info.getVisitorData()));
+        }
         return headers;
     }
 

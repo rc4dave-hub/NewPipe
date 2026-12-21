@@ -102,37 +102,47 @@ public class VideoPlaybackResolver implements PlaybackResolver {
                 .map(MediaItemTag.AudioTrack::getSelectedAudioStream)
                 .orElse(null);
 
-        final MediaSource sabrSource = YoutubeSabrPlayback.tryCreate(
-                context, dataSource, info, video, audioStreamsList, tag);
-        if (sabrSource != null) {
-            mediaSources.add(sabrSource);
-            streamSourceType = SourceType.VIDEO_WITH_AUDIO_OR_AUDIO_ONLY;
-        } else if (video != null) {
-            try {
-                final MediaSource streamSource = PlaybackResolver.buildMediaSource(
-                        dataSource, video, info, PlaybackResolver.cacheKeyOf(info, video), tag);
-                mediaSources.add(streamSource);
-            } catch (final ResolverException e) {
-                Log.e(TAG, "Unable to create video source", e);
-                return null;
-            }
-        }
+        final boolean wantsSeparatedAudio = audio != null
+                && (video == null || video.isVideoOnly() || audioTrack != null);
+        final boolean directStreamsAvailable = video != null
+                ? YoutubeSabrPlayback.isDirectPlayable(video)
+                && (!wantsSeparatedAudio || YoutubeSabrPlayback.isDirectPlayable(audio))
+                : YoutubeSabrPlayback.isDirectPlayable(audio);
 
-        // Use the audio stream if there is no video stream, or
-        // merge with audio stream in case if video does not contain audio
-        if (sabrSource == null && audio != null
-                && (video == null || video.isVideoOnly() || audioTrack != null)) {
-            try {
-                final MediaSource audioSource = PlaybackResolver.buildMediaSource(
-                        dataSource, audio, info, PlaybackResolver.cacheKeyOf(info, audio), tag);
-                mediaSources.add(audioSource);
-                streamSourceType = SourceType.VIDEO_WITH_SEPARATED_AUDIO;
-            } catch (final ResolverException e) {
-                Log.e(TAG, "Unable to create audio source", e);
-                return null;
+        if (directStreamsAvailable) {
+            if (video != null) {
+                try {
+                    final MediaSource streamSource = PlaybackResolver.buildMediaSource(
+                            dataSource, video, info, PlaybackResolver.cacheKeyOf(info, video), tag);
+                    mediaSources.add(streamSource);
+                } catch (final ResolverException e) {
+                    Log.e(TAG, "Unable to create video source", e);
+                    return null;
+                }
             }
-        } else {
-            streamSourceType = SourceType.VIDEO_WITH_AUDIO_OR_AUDIO_ONLY;
+
+            // Use the audio stream if there is no video stream, or
+            // merge with audio stream in case if video does not contain audio
+            if (wantsSeparatedAudio) {
+                try {
+                    final MediaSource audioSource = PlaybackResolver.buildMediaSource(
+                            dataSource, audio, info, PlaybackResolver.cacheKeyOf(info, audio), tag);
+                    mediaSources.add(audioSource);
+                    streamSourceType = SourceType.VIDEO_WITH_SEPARATED_AUDIO;
+                } catch (final ResolverException e) {
+                    Log.e(TAG, "Unable to create audio source", e);
+                    return null;
+                }
+            } else {
+                streamSourceType = SourceType.VIDEO_WITH_AUDIO_OR_AUDIO_ONLY;
+            }
+        } else if (YoutubeSabrPlayback.shouldFallbackToSabr(info, false)) {
+            final MediaSource sabrSource = YoutubeSabrPlayback.tryCreate(
+                    context, dataSource, info, video, audioStreamsList, tag);
+            if (sabrSource != null) {
+                mediaSources.add(sabrSource);
+                streamSourceType = SourceType.VIDEO_WITH_AUDIO_OR_AUDIO_ONLY;
+            }
         }
 
         // If there is no audio or video sources, then this media source cannot be played back

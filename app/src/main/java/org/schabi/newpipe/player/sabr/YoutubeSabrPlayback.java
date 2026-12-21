@@ -11,6 +11,7 @@ import com.google.android.exoplayer2.source.MediaSource;
 
 import org.schabi.newpipe.extractor.ServiceList;
 import org.schabi.newpipe.extractor.stream.AudioStream;
+import org.schabi.newpipe.extractor.stream.Stream;
 import org.schabi.newpipe.extractor.stream.StreamInfo;
 import org.schabi.newpipe.extractor.stream.StreamType;
 import org.schabi.newpipe.extractor.stream.VideoStream;
@@ -26,9 +27,9 @@ import java.util.List;
 /**
  * Builds a SABR ExoPlayer source for YouTube VOD/post-live playback.
  *
- * <p>Returns {@code null} when SABR cannot be prepared so callers can fall back to the existing
- * VISIONOS progressive/DASH path. The setup failure is retained so a later fallback 403 can still
- * show why SABR was not used.</p>
+ * <p>Direct VISIONOS/progressive streams are preferred. Callers should invoke {@link #tryCreate}
+ * only when those streams are unavailable. Returns {@code null} when SABR cannot be prepared.
+ * The setup failure is retained so a later playback error can still show why SABR was not used.</p>
  */
 public final class YoutubeSabrPlayback {
     private static final String TAG = "YoutubeSabrPlayback";
@@ -44,6 +45,34 @@ public final class YoutubeSabrPlayback {
         return streamType == StreamType.VIDEO_STREAM
                 || streamType == StreamType.AUDIO_STREAM
                 || streamType == StreamType.POST_LIVE_STREAM;
+    }
+
+    /**
+     * Returns whether {@code stream} has a URL that the direct playback path can open.
+     *
+     * @param stream selected extractor stream, or {@code null}
+     * @return {@code true} when the stream is a non-empty URL
+     */
+    public static boolean isDirectPlayable(@Nullable final Stream stream) {
+        if (stream == null || !stream.isUrl()) {
+            return false;
+        }
+        final String content = stream.getContent();
+        return content != null && !content.isEmpty();
+    }
+
+    /**
+     * SABR is used only when direct streams are missing and the item is a YouTube VOD/post-live
+     * candidate. Direct VISIONOS streams must not mint PO tokens or open a WebView.
+     *
+     * @param info                    extracted stream metadata
+     * @param directStreamsAvailable  whether the resolver already has playable direct streams
+     * @return {@code true} when SABR should be attempted
+     */
+    public static boolean shouldFallbackToSabr(
+            @NonNull final StreamInfo info,
+            final boolean directStreamsAvailable) {
+        return !directStreamsAvailable && isSabrCandidate(info);
     }
 
     @Nullable
@@ -78,8 +107,7 @@ public final class YoutubeSabrPlayback {
             return source;
         } catch (final Exception e) {
             YoutubeSabrFailures.record(info.getId(), e);
-            Log.w(TAG, "SABR playback unavailable for " + info.getId()
-                    + ", falling back to direct streams", e);
+            Log.w(TAG, "SABR playback unavailable for " + info.getId(), e);
             return null;
         }
     }

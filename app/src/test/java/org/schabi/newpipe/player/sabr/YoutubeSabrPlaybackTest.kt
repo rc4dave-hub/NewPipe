@@ -98,6 +98,9 @@ class YoutubeSabrPlaybackTest {
         val html = "serializedExperimentFlags\":\"html5_generate_content_po_token=true" +
             "&html5_generate_session_po_token=true\""
         assertEquals(YoutubeSabrGvsBinding.CONTENT, YoutubeSabrGvsBinding.fromHtml(html))
+        val escaped = "serializedExperimentFlags\":\"html5_generate_content_po_token\\u003dtrue" +
+            "\\u0026html5_generate_session_po_token\\u003dtrue\""
+        assertEquals(YoutubeSabrGvsBinding.CONTENT, YoutubeSabrGvsBinding.fromHtml(escaped))
         val minted = org.schabi.newpipe.extractor.services.youtube.PoTokenResult(
             "visitor-1",
             "player-token",
@@ -114,8 +117,16 @@ class YoutubeSabrPlaybackTest {
     }
 
     @Test
-    fun gvsBindingDefaultsToSessionVisitorData() {
-        assertEquals(YoutubeSabrGvsBinding.SESSION, YoutubeSabrGvsBinding.fromHtml("<html></html>"))
+    fun visitorDataBoundWebPoMatchesObserved534ByteToken() {
+        val visitorData = "C".repeat(456)
+        assertTrue(YoutubeSabrGvsBinding.isPlausibleWebPoToken(534, visitorData))
+        assertFalse(YoutubeSabrGvsBinding.isPlausibleWebPoToken(534, "nokIGklnBGY"))
+        assertTrue(YoutubeSabrGvsBinding.isPlausibleWebPoToken(89, "nokIGklnBGY"))
+    }
+
+    @Test
+    fun gvsBindingDefaultsToContentVideoId() {
+        assertEquals(YoutubeSabrGvsBinding.CONTENT, YoutubeSabrGvsBinding.fromHtml("<html></html>"))
         assertEquals(
             "CgtVisitor%3D%3D".let {
                 YoutubeSabrGvsBinding.extractVisitorData("\"VISITOR_DATA\":\"CgtVisitor%3D%3D\"")

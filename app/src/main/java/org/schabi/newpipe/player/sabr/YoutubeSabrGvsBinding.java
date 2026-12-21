@@ -28,13 +28,17 @@ public final class YoutubeSabrGvsBinding {
             Pattern.CASE_INSENSITIVE);
     private static final Pattern VISITOR_DATA = Pattern.compile(
             "\"(?:EOM_)?VISITOR_DATA\":\"([^\"]+)\"");
+    /** WebPO length is identifier + integrity token + 14 bytes of wrapper. */
+    static final int TOKEN_OVERHEAD_BYTES = 14;
+    static final int MIN_INTEGRITY_TOKEN_BYTES = 50;
+    static final int MAX_INTEGRITY_TOKEN_BYTES = 80;
 
     private YoutubeSabrGvsBinding() {
     }
 
     /**
      * Content binding wins when both experiment flags are present, matching yt-dlp and PipePipe.
-     * When neither flag is present, logged-out GVS defaults to session/{@code visitorData}.
+     * When neither flag is present, logged-out GVS defaults to content/video ID.
      *
      * @param html MWEB homepage HTML, or {@code null}
      * @return {@link #CONTENT} or {@link #SESSION}
@@ -42,15 +46,16 @@ public final class YoutubeSabrGvsBinding {
     @NonNull
     public static String fromHtml(@Nullable final String html) {
         if (html == null || html.isEmpty()) {
-            return SESSION;
-        }
-        if (flagEnabled(CONTENT_FLAG, html)) {
             return CONTENT;
         }
-        if (flagEnabled(SESSION_FLAG, html)) {
+        final String normalized = unescapeYtcfg(html);
+        if (flagEnabled(CONTENT_FLAG, normalized)) {
+            return CONTENT;
+        }
+        if (flagEnabled(SESSION_FLAG, normalized)) {
             return SESSION;
         }
-        return SESSION;
+        return CONTENT;
     }
 
     /**
@@ -107,7 +112,40 @@ public final class YoutubeSabrGvsBinding {
         if (visitorData == null || visitorData.isEmpty()) {
             return null;
         }
-        return visitorData.replace("%3D", "=").replace("%3d", "=");
+        return unescapeYtcfg(visitorData).replace("%3D", "=").replace("%3d", "=");
+    }
+
+    /**
+     * Returns whether {@code tokenBytes} can be a WebPO minted for {@code identifier}.
+     *
+     * @param tokenBytes decoded PO token length
+     * @param identifier video ID or visitorData used as the content binding
+     * @return {@code true} when the length matches the BotGuard wrapper formula
+     */
+    public static boolean isPlausibleWebPoToken(final int tokenBytes,
+                                               @Nullable final String identifier) {
+        if (identifier == null || identifier.isEmpty() || tokenBytes <= 0) {
+            return false;
+        }
+        final int integrityBytes = tokenBytes - identifier.length() - TOKEN_OVERHEAD_BYTES;
+        return integrityBytes >= MIN_INTEGRITY_TOKEN_BYTES
+                && integrityBytes <= MAX_INTEGRITY_TOKEN_BYTES;
+    }
+
+    /**
+     * YouTube embeds ytcfg JSON with {@code \\u003d} / {@code \\u0026} escapes. Flag parsing
+     * has to undo those before looking for {@code html5_generate_content_po_token=true}.
+     *
+     * @param value raw homepage HTML or a visitorData field
+     * @return the same text with ytcfg unicode escapes expanded
+     */
+    @NonNull
+    public static String unescapeYtcfg(@NonNull final String value) {
+        return value.replace("\\u003d", "=")
+                .replace("\\u003D", "=")
+                .replace("\\u0026", "&")
+                .replace("\\u002F", "/")
+                .replace("\\u002f", "/");
     }
 
     /**

@@ -57,3 +57,14 @@
 
 # See https://github.com/TeamNewPipe/NewPipe/issues/13508
 -keep class org.ocpsoft.prettytime.i18n.Resources* { *; }
+
+# SABR PO-token minting talks to BotGuard through a WebView JavascriptInterface.
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+-keep class org.schabi.newpipe.util.potoken.** { *; }
+-keep class org.schabi.newpipe.player.sabr.** { *; }
+-keep class org.schabi.newpipe.youtube.Sabr* { *; }
+-keep class org.schabi.newpipe.extractor.services.youtube.sabr.** { *; }
+-keep class org.schabi.newpipe.extractor.** { *; }
+-keep class org.mozilla.javascript.** { *; }

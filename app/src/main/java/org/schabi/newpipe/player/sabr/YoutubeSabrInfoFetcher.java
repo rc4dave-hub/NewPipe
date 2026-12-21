@@ -226,6 +226,13 @@ public final class YoutubeSabrInfoFetcher {
         final String gvsToken = YoutubeSabrGvsBinding.selectGvsToken(
                 poTokenResult, videoId, binding);
         final byte[] decodedGvsToken = YoutubeSabrPoTokens.decodePlayerToken(gvsToken);
+        final String bindingIdentifier = YoutubeSabrGvsBinding.CONTENT.equals(binding)
+                ? videoId : poTokenResult.visitorData;
+        if (!YoutubeSabrGvsBinding.isPlausibleWebPoToken(
+                decodedGvsToken.length, bindingIdentifier)) {
+            throw new ParsingException("SABR PO token length " + decodedGvsToken.length
+                    + " is not a WebPO for binding=" + binding);
+        }
         lastGvsBinding = binding;
         lastGvsTokenBytes = decodedGvsToken.length;
         return new YoutubeSabrInfo(
@@ -485,7 +492,7 @@ public final class YoutubeSabrInfoFetcher {
         refreshMwebBootstrap();
         final String cached = cachedGvsBinding;
         return cached == null || cached.isEmpty()
-                ? YoutubeSabrGvsBinding.SESSION : cached;
+                ? YoutubeSabrGvsBinding.CONTENT : cached;
     }
 
     @NonNull

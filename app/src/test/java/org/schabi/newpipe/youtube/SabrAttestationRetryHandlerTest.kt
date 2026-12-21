@@ -62,7 +62,7 @@ class SabrAttestationRetryHandlerTest {
             throw AssertionError("expected attestation failure")
         } catch (error: SabrAttestationException) {
             assertTrue(error.message!!.contains("tokenBytes="))
-            assertTrue(error.message!!.contains("freshMint="))
+            assertTrue(error.message!!.contains("freshMint=true"))
             assertTrue(error.message!!.contains("clientName=MWEB"))
             assertTrue(error.message!!.contains("binding=content"))
         }

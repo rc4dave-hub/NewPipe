@@ -28,10 +28,10 @@ public final class YoutubeSabrGvsBinding {
             Pattern.CASE_INSENSITIVE);
     private static final Pattern VISITOR_DATA = Pattern.compile(
             "\"(?:EOM_)?VISITOR_DATA\":\"([^\"]+)\"");
-    /** WebPO length is identifier + integrity token + 14 bytes of wrapper. */
+    /** Minimum BotGuard wrapper around the content-binding identifier. */
     static final int TOKEN_OVERHEAD_BYTES = 14;
-    static final int MIN_INTEGRITY_TOKEN_BYTES = 50;
-    static final int MAX_INTEGRITY_TOKEN_BYTES = 80;
+    /** Integrity-token size varies by BotGuard version; keep only a generous upper bound. */
+    static final int MAX_WEB_PO_TOKEN_BYTES = 2048;
 
     private YoutubeSabrGvsBinding() {
     }
@@ -120,16 +120,16 @@ public final class YoutubeSabrGvsBinding {
      *
      * @param tokenBytes decoded PO token length
      * @param identifier video ID or visitorData used as the content binding
-     * @return {@code true} when the length matches the BotGuard wrapper formula
+     * @return {@code true} when the token is long enough to wrap the identifier and is not
+     *     larger than a reasonable BotGuard WebPO
      */
     public static boolean isPlausibleWebPoToken(final int tokenBytes,
                                                @Nullable final String identifier) {
         if (identifier == null || identifier.isEmpty() || tokenBytes <= 0) {
             return false;
         }
-        final int integrityBytes = tokenBytes - identifier.length() - TOKEN_OVERHEAD_BYTES;
-        return integrityBytes >= MIN_INTEGRITY_TOKEN_BYTES
-                && integrityBytes <= MAX_INTEGRITY_TOKEN_BYTES;
+        return tokenBytes >= identifier.length() + TOKEN_OVERHEAD_BYTES
+                && tokenBytes <= MAX_WEB_PO_TOKEN_BYTES;
     }
 
     /**

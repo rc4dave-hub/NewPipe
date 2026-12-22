@@ -33,6 +33,7 @@ import org.schabi.newpipe.util.ChannelTabHelper
 import org.schabi.newpipe.util.ExtractorHelper.getChannelInfo
 import org.schabi.newpipe.util.ExtractorHelper.getChannelTab
 import org.schabi.newpipe.util.ExtractorHelper.getMoreChannelTabItems
+import org.schabi.newpipe.util.ExtractorItemErrors
 
 class FeedLoadManager(private val context: Context) {
 
@@ -301,9 +302,11 @@ class FeedLoadManager(private val context: Context) {
                                 feedDatabaseManager.upsertAll(info.uid, info.streams)
                                 subscriptionManager.updateFromInfo(info)
 
-                                if (info.errors.isNotEmpty()) {
+                                val reportableErrors =
+                                    ExtractorItemErrors.reportable(info.errors)
+                                if (reportableErrors.isNotEmpty()) {
                                     feedResultsHolder.addErrors(
-                                        info.errors.map {
+                                        reportableErrors.map {
                                             FeedLoadService.RequestException(
                                                 info.uid,
                                                 "${info.serviceId}:${info.url}",

@@ -48,6 +48,7 @@ import org.schabi.newpipe.local.playlist.RemotePlaylistManager;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.PlaylistPlayQueue;
 import org.schabi.newpipe.util.ExtractorHelper;
+import org.schabi.newpipe.util.ExtractorItemErrors;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.PlayButtonHelper;
@@ -351,8 +352,9 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
             headerBinding.playlistDescriptionReadMore.setVisibility(View.GONE);
         }
 
-        if (!result.getErrors().isEmpty()) {
-            showSnackBarError(new ErrorInfo(result.getErrors(), UserAction.REQUESTED_PLAYLIST,
+        final List<Throwable> playlistErrors = ExtractorItemErrors.reportable(result.getErrors());
+        if (!playlistErrors.isEmpty()) {
+            showSnackBarError(new ErrorInfo(playlistErrors, UserAction.REQUESTED_PLAYLIST,
                     result.getUrl(), result));
         }
 

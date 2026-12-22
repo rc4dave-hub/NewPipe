@@ -76,6 +76,7 @@ import org.schabi.newpipe.settings.NewPipeSettings;
 import org.schabi.newpipe.util.Constants;
 import org.schabi.newpipe.util.DeviceUtils;
 import org.schabi.newpipe.util.ExtractorHelper;
+import org.schabi.newpipe.util.ExtractorItemErrors;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.ServiceHelper;
 
@@ -1058,11 +1059,11 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
     @Override
     public void handleResult(@NonNull final SearchInfo result) {
-        final List<Throwable> exceptions = result.getErrors();
+        final List<Throwable> exceptions = ExtractorItemErrors.reportable(result.getErrors());
         if (!exceptions.isEmpty()
                 && !(exceptions.size() == 1
                 && exceptions.get(0) instanceof SearchExtractor.NothingFoundException)) {
-            showSnackBarError(new ErrorInfo(result.getErrors(), UserAction.SEARCHED,
+            showSnackBarError(new ErrorInfo(exceptions, UserAction.SEARCHED,
                     searchString, serviceId, getOpenInBrowserUrlForErrors()));
         }
 
@@ -1131,15 +1132,16 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         showListFooter(false);
         infoListAdapter.addInfoItemList(result.getItems());
 
-        if (!result.getErrors().isEmpty()) {
+        final List<Throwable> nextItemErrors = ExtractorItemErrors.reportable(result.getErrors());
+        if (!nextItemErrors.isEmpty()) {
             // nextPage should be non-null at this point, because it refers to the page
             // whose results are handled here, but let's check it anyway
             if (nextPage == null) {
-                showSnackBarError(new ErrorInfo(result.getErrors(), UserAction.SEARCHED,
+                showSnackBarError(new ErrorInfo(nextItemErrors, UserAction.SEARCHED,
                         "\"" + searchString + "\" → nextPage == null", serviceId,
                         getOpenInBrowserUrlForErrors()));
             } else {
-                showSnackBarError(new ErrorInfo(result.getErrors(), UserAction.SEARCHED,
+                showSnackBarError(new ErrorInfo(nextItemErrors, UserAction.SEARCHED,
                         "\"" + searchString + "\" → pageUrl: " + nextPage.getUrl() + ", "
                                 + "pageIds: " + nextPage.getIds() + ", "
                                 + "pageCookies: " + nextPage.getCookies(),

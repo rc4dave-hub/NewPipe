@@ -21,6 +21,7 @@ import org.schabi.newpipe.extractor.ListInfo;
 import org.schabi.newpipe.extractor.Page;
 import org.schabi.newpipe.extractor.exceptions.ContentNotSupportedException;
 import org.schabi.newpipe.util.Constants;
+import org.schabi.newpipe.util.ExtractorItemErrors;
 import org.schabi.newpipe.views.NewPipeRecyclerView;
 
 import java.util.ArrayList;
@@ -208,8 +209,9 @@ public abstract class BaseListInfoFragment<I extends InfoItem, L extends ListInf
 
         showListFooter(hasMoreItems());
 
-        if (!result.getErrors().isEmpty()) {
-            dynamicallyShowErrorPanelOrSnackbar(new ErrorInfo(result.getErrors(), errorUserAction,
+        final List<Throwable> nextItemErrors = ExtractorItemErrors.reportable(result.getErrors());
+        if (!nextItemErrors.isEmpty()) {
+            dynamicallyShowErrorPanelOrSnackbar(new ErrorInfo(nextItemErrors, errorUserAction,
                     "Get next items of: " + url, serviceId, url));
         }
     }
@@ -248,8 +250,9 @@ public abstract class BaseListInfoFragment<I extends InfoItem, L extends ListInf
             // so that crashes won't be sent uselessly and the user will understand what happened
             errors.removeIf(ContentNotSupportedException.class::isInstance);
 
+            errors.removeIf(ExtractorItemErrors::isBenignShortViewCountError);
             if (!errors.isEmpty()) {
-                dynamicallyShowErrorPanelOrSnackbar(new ErrorInfo(result.getErrors(),
+                dynamicallyShowErrorPanelOrSnackbar(new ErrorInfo(errors,
                         errorUserAction, "Start loading: " + url, serviceId, url));
             }
         }
